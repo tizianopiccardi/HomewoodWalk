@@ -1,0 +1,29 @@
+[Unit]
+Description=Homewood campus multiplayer room
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=homewood
+StateDirectoryMode=0700
+LoadCredential=admin:/etc/homewood/admin.json
+WorkingDirectory=/srv/homewood/current
+ExecStart=/opt/homewood/node-v24.24.0/node server/index.mjs
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=4198
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

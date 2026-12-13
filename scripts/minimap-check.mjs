@@ -1,0 +1,43 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+const b=await chromium.launch({channel:'chrome'})
+try{
+ const page=await b.newPage({viewport:{width:1320,height:820}})
+ const errors=[]
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+ await page.goto(process.env.URL||'http://127.0.0.1:4187/')
+ await page.click('#enter')
+ await page.waitForSelector('[data-ready]',{state:'attached'})
+ const check=async tag=>{
+  await page.waitForTimeout(700)
+  await page.screenshot({path:'/tmp/mini-'+tag+'.jpg',quality:92})
+ }
+ const mini=page.locator('#mini')
+ const mapImage=()=>page.locator('#minimap').evaluate(c=>c.toDataURL())
+ await check('home')
+ const first=await mapImage()
+ assert.ok(first.length>10000)
+ await page.keyboard.down('ArrowRight');await page.waitForTimeout(430);await page.keyboard.up('ArrowRight')
+ assert.notEqual(first,await mapImage())
+ await mini.click()
+ await page.fill('#search','mud')
+ await page.keyboard.press('d')
+ assert.equal(await page.locator('#places button:visible').count(),1)
+ await check('full')
+ await page.keyboard.press('Enter')
+ assert.equal(await page.innerText('#title'),'Mudd Hall')
+ await check('mudd')
+ await page.keyboard.press('h');await mini.waitFor({state:'hidden'})
+ await page.keyboard.press('Escape');await mini.waitFor()
+ await page.setViewportSize({width:390,height:844})
+ await check('small')
+ const bounds=await mini.boundingBox()
+ assert.ok(bounds.x>175&&bounds.y+bounds.height<=844)
+ await mini.click()
+ await page.fill('#search','north breezeway')
+ await page.keyboard.press('Enter')
+ assert.equal(await page.innerText('#title'),'North Breezeway')
+ await check('north')
+ assert.deepEqual(errors,[])
+ console.log('Minimap, turn, search, hide, mobile and jumps passed')
+}finally{await b.close()}

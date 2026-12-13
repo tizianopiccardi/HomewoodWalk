@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homewood · Exterior checks</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f0;color:#193348;font:15px/1.5 system-ui}
+main{display:grid;grid-template-columns:minmax(340px,390px) 1fr;min-height:100dvh}
+aside{padding:clamp(18px,3.2vw,48px)}nav,footer{display:flex;flex-wrap:wrap;gap:10px 18px}
+h1,h2{font:normal 38px/1.1 Georgia;margin:22px 0 10px;letter-spacing:-.025em}h2{font-size:28px}
+a{color:#155271;font-weight:600}small,summary{font-size:13px}small{color:#455961}summary{cursor:pointer;font-weight:600}
+select,input,button{font:inherit;color:inherit;border:1px solid #becaca;border-radius:9px;background:white;padding:8px 11px}
+select,input{width:100%;margin:4px 0}button{cursor:pointer}button:hover{background:#f9dc99}
+.controls{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+output{font-variant-numeric:tabular-nums;font-size:13px}#current{font-weight:600}
+figure{margin:0;position:sticky;top:0;height:100dvh;background:#152b36}
+svg{display:block;width:100%;height:100%}
+#tray{position:absolute;top:18px;right:18px;display:flex;gap:6px}
+figcaption{position:absolute;bottom:16px;left:16px;right:16px;color:white;font-size:12px;text-shadow:0 1px 4px black}
+figcaption a{color:white}details{margin:1.2em 0}hr{margin:22px 0;border:0;border-top:1px solid #b8c7c5}
+#layer path{fill:transparent;stroke-width:2;stroke:#f8f9ec80;vector-effect:non-scaling-stroke;cursor:pointer}
+#layer path:hover{stroke:#f6d07c;stroke-width:5}
+#feature{pointer-events:none;stroke:#ffe080;stroke-width:4;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 1px #162333)}
+@media(max-width:760px){main{display:flex;flex-direction:column}aside{padding:14px 20px}figure{height:56dvh;position:relative}h1{font-size:30px;margin-top:12px}h2{margin-top:10px;font-size:24px}details{margin:8px 0}}
+</style>
+<main>
+<aside>
+<nav><a href="index.html">Building photos</a><a href="inventory.html">Inventory</a></nav>
+<h1>Homewood</h1>
+<p>Compare the tour’s outlines with the 2025 aerial. Open a location in Google Maps to check its surroundings in 3D.</p>
+<select aria-label="Feature type" id="type"><option value="">All features</option><option value="flag">Stairs to verify on site</option></select>
+<input id="search" type="search" placeholder="Name or map ID" aria-label="Find a feature">
+<select id="current" aria-label="Selected feature"></select>
+<div class="controls"><button id="prev">← Back</button><output></output><button id="next">Next →</button></div>
+<div id="info">
+<hr><small id="id"></small><h2></h2>
+<p id="note"></p>
+<footer><a target="_blank" rel="noopener" id="google">Google Maps ↗</a><a target="_blank" rel="noopener" id="osm">Source geometry ↗</a></footer>
+</div>
+<details><summary>What was checked</summary>
+<p>All 74 building footprints, 39 building parts and 16 covered structures have matching map identifiers. All 1,095 exported OpenStreetMap lines agree with the reference extract before game-specific adjustments. The tunnel and nine plazas have separate models. Eight underground routes and one construction road are excluded.</p>
+<p>Of 144 step records, 20 use site-specific models and 69 use measured landing profiles. The remaining 55 retain simplified surfaces. Landing heights use the lower returns around the endpoints of the straight flights.</p>
+<p id="samples"></p>
+<p>These counts describe geometry and collision tests. A matching identifier cannot establish a correct facade, tree location or tread count. Google imagery varies by date and coverage. The Student Center appears completed in the tour.</p></details>
+</aside>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="Aerial image with selected feature in gold" preserveAspectRatio="xMidYMid slice">
+<g id="tiles"></g><path id="border" fill="none" stroke="#95e5cb" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+<g id="layer"></g><path id="feature"/>
+</svg>
+<div id="tray"><button id="overlay">Hide lines</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></div>
+<figcaption>2025 aerial · <a href="https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery/ImageServer">Maryland iMAP</a> · © <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a> · North up</figcaption>
+</figure>
+</main>
+<script>
+const {rows,border,origin,scale,stats}=/*PAYLOAD*/
+const $=s=>document.querySelector(s),svg=$('svg'),kind=$('#type'),input=$('#search'),selection=$('#current')
+function element(name,attrs){
+ const e=document.createElementNS(svg.namespaceURI,name)
+ for(const k in attrs)e.setAttribute(k,attrs[k])
+ return e
+}
+function path(p,area){return 'M'+p.map(v=>v.join(',')).join('L')+(area?'Z':'')}
+for(const z of [-695,-245,205])for(const x of [-474,-24])$('#tiles').append(element('image',{href:'maryland-'+x+'-'+z+'.jpg',x,y:z,width:450,height:450}))
+$('#border').setAttribute('d',path(border,true))
+$('#samples').textContent=stats.samples.toLocaleString()+' collision probes at intervals of 0.5 m or less on lines inside the border. Off-centre walks, railings, approach stairs, walls and closed doors can block a sample even when there is a route nearby. These checks do not establish accessible routes.'
+for(const name of new Set(rows.map(r=>r.group)))kind.add(new Option(name+' · '+rows.filter(r=>r.group===name).length,name))
+let active=[],index=0,zoom=1
+function show(i,reset=true){
+ if(!active.length)return
+ if(reset)zoom=1
+ index=(i+active.length)%active.length
+ selection.selectedIndex=index
+ const r=active[index],xs=r.p.map(v=>v[0]),zs=r.p.map(v=>v[1])
+ const l=Math.min(...xs),t=Math.min(...zs),w=Math.max(...xs)-l,h=Math.max(...zs)-t
+ const x=l+w/2,z=t+h/2,d=Math.max(32,Math.max(w,h)*1.35+12)/zoom
+ svg.setAttribute('viewBox',[x-d/2,z-d/2,d,d].join(' '))
+ const shape=$('#feature')
+ shape.setAttribute('d',r.p.length===1?'M'+x+','+z+'l.01,0':path(r.p,r.area))
+ shape.setAttribute('fill',r.area?'#ffe08021':'none')
+ $('#id').textContent=r.group+' · '+r.id
+ $('h2').textContent=r.title
+ $('#note').textContent=r.info
+ $('#google').href='https://www.google.com/maps/@'+(origin[1]-z/scale[1]).toFixed(7)+','+(origin[0]+x/scale[0]).toFixed(7)+',115a,35y,42t/data=!3m1!1e3'
+ $('#osm').hidden=!/^[wrn]\d+$/.test(r.id)
+ $('#osm').href='https://www.openstreetmap.org/'+(r.id[0]==='w'?'way/':r.id[0]==='n'?'node/':'relation/')+r.id.slice(1)
+ $('output').textContent=(index+1)+' of '+active.length
+ history.replaceState(null,'','#'+r.id)
+}
+function refresh(id){
+ const query=input.value.toLowerCase().trim()
+ active=rows.filter(r=>(!kind.value||(kind.value==='flag'?r.flag:r.group===kind.value))&&(r.title+' '+r.id).toLowerCase().includes(query))
+ selection.replaceChildren()
+ $('#layer').replaceChildren()
+ active.forEach((r,i)=>{
+  selection.add(new Option(r.title+' · '+r.id,i))
+  const mark=element('path',{d:path(r.p,r.area)})
+  mark.onclick=()=>show(i)
+  $('#layer').append(mark)
+ })
+ $('#info').hidden=!active.length
+ $('#feature').style.display=active.length?'':'none'
+ $('output').textContent='No matches'
+ show(Math.max(0,active.findIndex(r=>r.id===id)))
+}
+selection.onchange=()=>show(selection.selectedIndex)
+kind.onchange=()=>refresh()
+input.oninput=()=>refresh()
+$('#next').onclick=()=>show(index+1)
+$('#prev').onclick=()=>show(index-1)
+$('#in').onclick=()=>{zoom=Math.min(5,zoom*1.4);show(index,false)}
+$('#out').onclick=()=>{zoom=Math.max(.04,zoom/1.4);show(index,false)}
+$('#overlay').onclick=e=>{
+ const hide=e.target.textContent==='Hide lines'
+ for(const s of ['#layer','#feature','#border'])$(s).style.visibility=hide?'hidden':'visible'
+ e.target.textContent=hide?'Show lines':'Hide lines'
+}
+refresh(location.hash.slice(1)||'w180508492')
+</script></html>

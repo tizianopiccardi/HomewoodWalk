@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/compass.svg"><title>Homewood · Johns Hopkins University</title>
+<link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/social.css"></head>
+<body class="choosing">
+<canvas id="view" aria-label="Homewood campus walk"></canvas>
+<div class="shade"></div>
+<header><svg width="46" height="56" viewBox="0 0 52 64" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 60h48M5 56h42M8 52h36M10 52V36m4 16V36m8 16V36m8 16V36m8 16V36m4 16V36M6 35h40L26 24zM17 29V15h18v14M15 15h22M20 15V9q6-12 12 0v6M26 4V0M19 10h14"/><circle cx="26" cy="20" r="2.6"/></svg>
+<div>Homewood<small>Johns Hopkins University</small></div></header>
+<nav><div id="online" role="status"><span id="onlineCount">Connecting</span></div><select id="lighting" hidden title="Lighting (L)" aria-label="Time of day"></select><button id="sound" aria-label="Toggle campus audio" aria-pressed="false" title="Enable campus audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="wave" d="m16 9 6 6m0-6-6 6"/></svg></button><button id="mapBtn"><svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></svg>Campus map</button><button id="info" title="About &amp; feedback" aria-label="About and feedback"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1.5 0h3M12 7v.4"/></svg></button></nav>
+<section id="place"><small id="mode"></small><h1 id="title">Keyser Quad</h1><div id="hint">Preparing the grounds…</div></section>
+<button id="mini" title="Open campus map (M)" aria-label="Nearby buildings, visitors and dancing Jays · Open campus map"><canvas id="minimap" aria-hidden="true"></canvas><canvas id="dots" aria-hidden="true"></canvas></button>
+<div id="actions" role="group" aria-label="Player actions">
+<button id="talk" title="Nearby chat (T) · Global chat (Y)" aria-label="Nearby and global chat" aria-controls="chat" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M10 19H6l-4 3V8a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5zM7 9h10M7 13h6"/></svg><span>T</span></button>
+<button id="photo" title="Group selfie (P)" aria-label="Group selfie" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="13" r="4.2"/></svg><span>P</span></button>
+<button id="dance" title="Dance or stop (B)" aria-label="Dance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12.5" cy="4.25" r="2.25" fill="currentColor" stroke="none"/><path stroke-width="2.25" d="m3 5 3.4 5 5.9-1.9 4.3 3.2 4.5-2.2M12.3 8.1l-2.1 6.3-5.8 6.9m5.8-6.9 6.4-.2 2.2 6.1"/></svg><span>B</span></button>
+<button id="cheer" title="Cheer (V)" aria-label="Cheer"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M8 22v-6L2 8m14 14v-6l6-8M12 1v2M4 2l2 2m14-2-2 2"/></svg><span>V</span></button>
+<button id="confetti" title="Throw confetti (C)" aria-label="Throw confetti"><svg viewBox="0 0 24 24"><path d="M3 21l4-13 9 9zM6 12l6 6m-7-3 4 4M11 7l1-4m4 6 4-5m-3 9 4-1m-1 6 1 1"/></svg><span>C</span></button>
+<button id="firework" title="Launch fireworks (G)" aria-label="Launch fireworks"><svg viewBox="0 0 24 24"><path d="M11 20c0-5-1-7-4-9M14 20c0-4 2-6 5-7M12 13v-3m0-6V1m4 5 2-2m0 5h3M8 6 6 4m0 5H3m14-1 1 .1M8 15l-3 2"/></svg><span>G</span></button>
+<output id="cheering" hidden>Cheering!</output>
+</div>
+<div id="mob" hidden>
+ <button id="attend" aria-keyshortcuts="J" title="Join flash mob (J)"><span>Flash mob</span><span id="mobSite"></span><span id="mobTime"></span><kbd>J</kbd><strong id="mobJoin">Join</strong></button>
+ <button aria-label="Dismiss invitation" id="hideMob">×</button>
+</div>
+<div id="messageArea">
+ <div id="notices">
+  <output id="localEcho" hidden></output>
+  <output id="battle" hidden></output><output id="hit" hidden></output>
+  <output id="poseNotice" hidden></output>
+ </div>
+ <div id="globalLog" role="log" aria-label="Global chat" aria-relevant="additions"></div>
+</div>
+<div id="bubbles" aria-live="polite"></div>
+<form id="chat" hidden>
+ <div class="chatHead" role="group" aria-label="Chat audience">
+  <button type="button" id="nearbyTab" aria-pressed="true" aria-keyshortcuts="T">Nearby <kbd>T</kbd></button>
+  <button type="button" id="globalTab" aria-pressed="false" aria-keyshortcuts="Y">Global <kbd>Y</kbd></button>
+  <button type="button" aria-label="Close chat" id="chatClose">×</button>
+ </div>
+ <div id="recent"></div>
+ <div class="write"><input id="say" autocomplete="off" maxlength="140" placeholder="Say something…" aria-label="Chat message"><button type="submit" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M3 4l19 8-19 8 3-8zM6 12h15"/></svg></button></div>
+ <output id="chatState">Messages disappear after 8 seconds.</output>
+</form>
+<section id="studio" hidden aria-label="Group selfie camera">
+ <button id="exitPhoto" aria-label="Exit selfie camera">×</button>
+ <div id="finder"><small>Group selfie</small><p>Drag to frame · Tap the shutter for a 3s timer</p></div>
+ <output id="countdown" hidden></output>
+ <div id="photoTools">
+  <label>Near<input type="range" min="12" max="90" value="25" id="distance" aria-label="Camera distance">Far</label>
+  <div><button id="pose" title="Cheer (V)">Cheer</button><button id="shutter" aria-label="Take selfie" title="Take selfie (Enter)"></button><button id="resetView">Center</button></div>
+ </div>
+ <div id="review" hidden><img id="print" alt="Your Homewood group selfie"><div><button id="again">Retake</button><a id="savePhoto" download="Homewood.png">Save photo</a></div></div>
+</section>
+<button id="jump" aria-label="Jump" title="Jump (Space)"><svg viewBox="0 0 24 24"><path d="M5 11l7-7 7 7M12 4v13M5 21h14"/></svg></button>
+<div id="pad"><i></i></div>
+<dialog><div class="counter"></div><button id="close" aria-label="Close map">×</button><div class="sheet"><canvas id="map" width="840" height="1500"></canvas>
+<aside><small>Homewood</small><h2>Campus map</h2><p>Choose a destination or tap the map to start a walk.</p><label class="fx"><input type="checkbox" hidden checked id="effects"> Cinematic camera <kbd>F</kbd></label><label class="fx"><input id="hear" type="checkbox" checked> Show nearby chat</label><label class="fx"><input id="hearGlobal" type="checkbox" checked> Show global chat</label><label class="look">Mouse sensitivity <input type="range" min="25" max="200" step="5" value="100" id="sensitivity"><output for="sensitivity" id="speed">100%</output></label><div class="search"><input id="search" type="search" aria-label="Search campus destinations" placeholder="Find a building or landmark" autocomplete="off"></div><div id="places"></div><p id="empty" hidden>No matching destinations</p>
+<details><summary>Sources &amp; controls</summary><p>Click to look freely and press Escape to release, or drag to pan. H hides the controls. Walk with WASD, run with Shift, turn with arrow keys. Space jumps. Turquoise dots show visitors. Blue Jay icons on the minimap mark nearby dancers. B starts a random dance with an orbiting camera. Press B again to return to first person. V cheers, even while dancing. T opens nearby chat within 18 m. Y opens global chat with everyone on campus. On touchscreens, tap the chat icon to choose an audience. P opens the selfie camera. Drag to frame, press Enter for the timer and V to pose. Press J to join or leave a live flash mob. Each dancer gets their own moves. A new flash mob starts every 10 minutes. Face another visitor within 12 m and press C to tag them with confetti. The first hit starts a one-minute round. Most hits wins. Press G to launch fireworks. Search Jay on the map to find the dancers. The speaker beside each Jay plays Eiffel 65’s Blue (Da Ba Dee), Gabry Ponte Ice Pop Mix. Headphones make it easier to follow the sound. M opens the map. L changes the light. F toggles the camera effects.</p>
+<p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · USGS 3DEP · Poly Haven · <a href="https://ambientcg.com/view?id=Grass005">ambientCG</a> · EZ Tree</p><p>Bird recordings by <a href="https://commons.wikimedia.org/wiki/File:Northern_Cardinal.ogg">G. McGrane</a>, public domain. Edited for this walk.</p>
+<p>Window reflection adapted from the <a href="https://huggingface.co/datasets/pc4653/JHU-ULTRA-360">JHU-ULTRA-360 team</a>, under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>.</p><p>Plant positions and outlines adapted from <a href="https://www.arcgis.com/home/item.html?id=cb0bbb90fe544a3097bbf60617160121">Johns Hopkins Facilities and Real Estate</a> and its <a href="https://www.arcgis.com/home/item.html?id=76fc8d11070244d990fdb3bf53dd5f55">vegetation layer</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. Plant forms and heights are estimates.</p></details></aside></div></dialog>
+<dialog id="feedback" aria-labelledby="infoTitle">
+<div class="counter"></div><button id="dismiss" aria-label="Close feedback">×</button>
+<form id="note">
+<small>Homewood</small><h2 id="infoTitle">About &amp; feedback</h2>
+<p>Created by Tiziano Piccardi</p>
+<label for="message">Message</label><textarea required id="message" rows="4" maxlength="1500" placeholder="What would you like to share?"></textarea>
+<label for="reply">Email for a reply <span>(optional)</span></label><input id="reply" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
+<p>Only the site administrator can read your message and email.</p>
+<button type="submit" id="send">Send feedback</button><output id="sent" role="status"></output>
+</form></dialog>
+<div id="welcome">
+<form id="join">
+ <small>Johns Hopkins University</small>
+ <h2>Walk Homewood</h2>
+ <label for="playerName">Display name</label>
+ <div class="nameField"><input id="playerName" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Enter a name"><button type="button" id="shuffle" aria-label="Pick a random name" title="Pick a random name"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></svg></button></div>
+ <button id="enter" type="submit">Join walk <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+</form>
+</div>
+<script type="module" src="/src/main.js"></script></body></html>

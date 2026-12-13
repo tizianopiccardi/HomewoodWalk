@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Campus activity · Homewood</title>
+<link rel="icon" href="/compass.svg"><link rel="stylesheet" href="/admin/admin.css">
+<script type="module" src="/admin/admin.js"></script></head>
+<body class="locked">
+<header><div class="wrap"><a class="brand" href="/">
+<svg width="46" height="56" viewBox="0 0 52 64" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 60h48M5 56h42M8 52h36M10 52V36m4 16V36m8 16V36m8 16V36m8 16V36m4 16V36M6 35h40L26 24zM17 29V15h18v14M15 15h22M20 15V9q6-12 12 0v6M26 4V0M19 10h14"/><circle cx="26" cy="20" r="2.6"/></svg>
+<span>Homewood<small>Johns Hopkins University</small></span></a>
+<div id="controls" hidden><span id="status" role="status">Live</span><button id="exit">Sign out</button></div></div></header>
+<section id="gate">
+<form id="login">
+<small>Administrator access</small>
+<h1>Campus activity</h1>
+<label for="password">Password</label>
+<input type="password" id="password" autocomplete="current-password" required autofocus>
+<button id="submit">Sign in <span>→</span></button>
+<p id="error" role="alert"></p>
+</form>
+<figure><figcaption>Gilman Hall <span>·</span> Keyser Quad</figcaption></figure>
+</section>
+<main class="wrap" hidden>
+<div class="heading"><h1>Campus activity</h1>
+<div role="group" aria-label="Time range" id="period">
+<button data-period="1h" aria-pressed="true">1 hour</button><button data-period="24h" aria-pressed="false">24 hours</button><button data-period="7d" aria-pressed="false">7 days</button>
+</div></div>
+<div class="totals panel">
+<div><small>Online now</small><strong id="online"></strong><span id="dancing"></span></div>
+<div><small>Sessions</small><strong id="sessions"></strong><span>Includes return visits</span></div>
+<div><small>Peak online</small><strong id="peak"></strong><span>Simultaneous players</span></div>
+<div><small>Time on campus</small><strong id="duration"></strong><span>Across all players</span></div>
+</div>
+<div class="detail">
+<section class="panel"><h2>Players online</h2><p id="resolution"></p><div id="plot"><canvas id="chart" role="img"></canvas><output id="tip" hidden></output></div></section>
+<section class="panel" id="activity"><h2>Player actions</h2><p>Actions by visitors, excluding Jays</p>
+<div id="bars"></div></section></div>
+<section class="panel dwell">
+<div class="legend"><div><h2>Time spent on campus</h2><p>Combined player time in 12 m squares. Point or tap for details.</p></div>
+<span>Less time <i></i> More time</span></div>
+<div id="atlas"><canvas id="heat" role="img" aria-label="Map of time spent on campus"></canvas><output id="readout" hidden></output></div>
+<p id="hot"></p></section>
+<section class="panel dwell" id="inbox"><div class="legend"><h2>Visitor feedback</h2><span id="mailCount"></span></div>
+<div id="messages"></div><div id="pager"><button id="newer">← Newer</button><button id="older">Older →</button></div></section>
+<footer><span id="since"></span><span id="update"></span></footer>
+</main></body></html>

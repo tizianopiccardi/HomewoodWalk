@@ -1,0 +1,82 @@
+{
+  "viewport": [
+    1513,
+    921
+  ],
+  "buffer": [
+    1664,
+    1012
+  ],
+  "framesPerRoute": 65,
+  "units": "Mean draws and triangles per frame, including cached shadow updates",
+  "routes": {
+    "hedge": {
+      "before": {
+        "calls": 190,
+        "triangles": 3943538
+      },
+      "after": {
+        "calls": 115,
+        "triangles": 3247738
+      }
+    },
+    "malone": {
+      "before": {
+        "calls": 155,
+        "triangles": 3002422
+      },
+      "after": {
+        "calls": 92,
+        "triangles": 2135645
+      }
+    },
+    "keyser": {
+      "before": {
+        "calls": 158,
+        "triangles": 3384515
+      },
+      "after": {
+        "calls": 96,
+        "triangles": 2173567
+      },
+      "fallback": {
+        "calls": 149,
+        "triangles": 2685303
+      }
+    },
+    "rec": {
+      "before": {
+        "calls": 170,
+        "triangles": 4247765
+      },
+      "after": {
+        "calls": 101,
+        "triangles": 2919075
+      }
+    },
+    "breezeway": {
+      "before": {
+        "calls": 188,
+        "triangles": 4172600
+      },
+      "after": {
+        "calls": 113,
+        "triangles": 3297962
+      },
+      "fallback": {
+        "calls": 170,
+        "triangles": 3750677
+      }
+    },
+    "lawn": {
+      "before": {
+        "calls": 93,
+        "triangles": 1855644
+      },
+      "after": {
+        "calls": 70,
+        "triangles": 1007256
+      }
+    }
+  }
+}

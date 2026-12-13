@@ -1,0 +1,91 @@
+/* Preserve the campus view. Temporary messages and game scores share one stack. */
+:root{--glass:#0c2137ed;--gold:#ffdc98;--stroke:1px solid #ffffff4a}
+#notices,#chat,#finder,#photoTools,#countdown{position:fixed;left:50%;transform:translateX(-50%)}
+#messageArea{pointer-events:none}
+#notices{top:calc(4% + 62px);display:grid;justify-items:center;gap:7px;width:min(38vw,470px)}
+#notices output:not(#localEcho),#mob,#chat,#photoTools,#finder{background:var(--glass);border:var(--stroke);box-shadow:0 6px 28px #00102230;backdrop-filter:blur(16px)}
+#notices output{padding:9px 16px;border-radius:24px;font:600 13px system-ui;text-align:center}
+#notices #localEcho,#globalLog{overflow-wrap:anywhere;white-space:pre-wrap;color:white;text-shadow:0 1px 2px #001124,0 0 4px #001124,0 1px 9px #001124}
+#notices #localEcho{padding:6px 0;font:650 16px/1.4 system-ui}
+#localEcho:before{content:'You  ';color:var(--gold)}
+#globalLog{position:fixed;left:3.5%;top:calc(4% + 74px);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;width:min(26vw,360px);max-height:min(32dvh,230px);overflow:hidden;font:550 14px/1.4 system-ui}
+#mob:not([hidden])~#messageArea #globalLog{top:calc(4% + 116px)}
+#globalLog p{flex:none;margin:0;max-width:100%;padding:3px 6px}
+#globalLog bdi{font-weight:750;color:#a4e2ff}
+#globalLog .mine bdi{color:var(--gold)}
+#notices #battle{color:var(--gold);font-variant-numeric:tabular-nums}
+#mob{position:fixed;left:3.5%;top:calc(4% + 68px);display:flex;align-items:center;border-radius:22px;background:#0c2137bd;box-shadow:0 2px 9px #00102224}
+#mob button,.chatHead button,#photoTools button{background:none;backdrop-filter:none;border:0}
+#mob button:hover,.chatHead button:hover,#photoTools button:hover{background:#ffffff14}
+#attend{height:36px;padding:0 5px 0 14px;gap:7px;font-size:12px;white-space:nowrap}
+#attend strong{color:var(--gold);font-weight:600}
+#attend kbd{font:650 11px system-ui;line-height:17px;width:19px;border:1px solid #ffdc9890;color:var(--gold);border-radius:5px}
+#mobTime,#mobSite{color:#d1dfeb;font-weight:450}
+#mobTime{font-variant-numeric:tabular-nums}
+#mobSite:before{content:'· '}
+#mob.compact:not(:hover,:focus-within) #mobSite{display:none}
+#chatClose,#exitPhoto{width:40px;padding:0;height:40px;font:23px system-ui}
+#hideMob{height:36px;width:32px;padding:0 5px 0 0;font:18px system-ui;color:#d1dfeb}
+@media(pointer:coarse){#mob button{height:42px}#hideMob{width:38px}#attend kbd{display:none}}
+@media(max-width:740px){#mobSite{display:none}#mob{top:calc(4% + 52px)}}
+@media(max-width:360px){#mobTime{display:none}}
+#chat{width:min(92vw,420px);bottom:max(14%,100px);padding:13px 16px;border-radius:20px;z-index:3}
+.chatHead,.write{display:flex;align-items:center;gap:10px}
+.chatHead button[aria-pressed]{transition:none;padding:0 13px;height:38px;gap:8px;font-size:14px;color:#d2e3f0}
+.chatHead button[aria-pressed=true]{background:var(--gold);color:#11273b}
+.chatHead kbd{font:650 11px system-ui;border:1px solid;border-radius:5px;padding:1px 4px;opacity:.8}
+@media(pointer:coarse){.chatHead kbd{display:none}}
+#chatClose{margin-left:auto}
+.write{background:#ffffff15;border:var(--stroke);border-radius:13px;padding:4px 4px 4px 10px;margin:8px 0}
+.write input{user-select:text;border:none;color:#fff;font:16px system-ui;min-width:0;flex:1;background:none;outline:none}
+.write input::placeholder{color:#ffffffb0}
+.write button{background:var(--gold);color:#11273b;border:0;padding:0;width:38px;height:38px;border-radius:10px}
+#chatState{color:#c5d3e0;font-size:12px}
+#recent{max-height:18dvh;overflow-y:auto}
+#recent p{font-size:14px;overflow-wrap:anywhere;margin:5px 0}
+#recent b{color:var(--gold);margin-right:7px}
+#bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#bubbles div{position:absolute;left:0;top:0;width:max-content;--left:clamp(8px,calc(var(--x) - 50%),calc(100vw - 100% - 8px));transform:translate(var(--left),calc(var(--y) - 100%));max-width:min(280px,70vw);padding:9px 14px;background:#fffdf6;color:#102840;border-radius:15px;font:550 14px/1.35 system-ui;overflow-wrap:anywhere;text-align:center;box-shadow:0 3px 15px #03152947}
+#bubbles div:before{content:attr(data-speaker);display:block;font:650 11px/1.4 system-ui;color:#41566b}
+#bubbles div:after{content:'';position:absolute;left:clamp(5px,calc(var(--x) - var(--left) - 6px),calc(100% - 17px));bottom:-6px;border:6px solid transparent;border-top-color:#fffdf6;border-bottom:0}
+#bubbles .mine{background:var(--gold)}
+#bubbles .mine:after{border-top-color:var(--gold)}
+body:is(.immersive,.taking,.choosing,:has(dialog[open])) :is(#bubbles,#messageArea,#mob),body:has(#chat:not([hidden])) #bubbles{display:none}
+body.taking :is(header,#place,.shade,#jump,#actions,#mini,#pad,nav>*:not(#online)){display:none!important}
+body.taking nav{opacity:1;visibility:visible}
+body.taking #online{position:fixed;top:4%;right:3.5%}
+#studio{position:fixed;inset:0;pointer-events:none}
+#studio :is(button,a,input,#review){pointer-events:auto}
+#exitPhoto{position:absolute;left:3.5%;top:4%;background:var(--glass)}
+#finder{top:4%;border-radius:18px;padding:12px 20px;text-align:center;white-space:nowrap}
+#finder small{color:var(--gold)}
+#finder p{font-size:12px;margin:5px 0 0}
+#countdown{top:24%;font:600 76px Georgia;text-shadow:0 3px 18px #062033b8}
+#photoTools{bottom:4%;padding:14px 15px 10px;border-radius:24px}
+#photoTools label,#photoTools div,#review div{display:flex;align-items:center;gap:14px;justify-content:center}
+#photoTools label{font-size:12px;color:#e4eaf2;margin-bottom:9px}
+#distance{width:160px;accent-color:var(--gold)}
+#photoTools button{width:87px;padding:0}
+#photoTools #shutter{width:54px;height:54px;border:3px solid white;background:white;box-shadow:inset 0 0 0 3px #122638}
+#shutter:disabled{opacity:.4}
+#review{position:absolute;inset:12% 0 0;display:grid;justify-items:center;align-content:center;gap:18px;background:#061827ef}
+#print{max-width:89vw;max-height:68dvh;border:6px solid #fff;box-shadow:0 12px 42px #020f1b88}
+#savePhoto{padding:13px 20px;border-radius:28px;color:#10263b;background:var(--gold);text-decoration:none;font-weight:650}
+body:has(#review:not([hidden])) :is(#finder,#photoTools){display:none}
+#actions #photo{margin-right:6px}
+#actions #dance svg{width:23px}
+@media(min-width:741px) and (pointer:fine){#place{max-width:calc(91vw - clamp(216px,19vw,268px) - 466px)}}
+@media(max-width:1190px) and (pointer:fine){#actions button{padding:0 10px}#actions{display:grid!important;grid-template-columns:repeat(3,1fr)}#actions #photo{margin:0}body:is(.choosing,.taking,.immersive,:has(dialog[open])) #actions,body:not(.walk) #actions{display:none!important}#place{max-width:46vw}}
+@media(max-width:740px) and (pointer:fine){#place{bottom:31%;max-width:88vw}#actions{left:3%;right:auto;gap:4px}#actions button{height:36px;padding:0 7px}#actions span{display:none}}
+@media(pointer:coarse){body.walk #actions{display:grid!important;grid-template-columns:repeat(3,1fr)}#actions #photo{margin:0}body.walk:is(.choosing,.taking,.immersive,:has(dialog[open])) #actions{display:none!important}}
+@media(pointer:coarse) and (max-height:600px){#actions{display:flex;bottom:4%}body.walk #actions{grid-template-columns:repeat(6,1fr)}body.walk #place{bottom:39%}}
+@media(max-width:1000px) and (min-height:501px),(max-width:700px){
+ #messageArea{position:fixed;inset:calc(4% + 115px) 3.5% auto;display:grid;gap:5px}
+ #notices,#globalLog{position:static;transform:none}
+ #notices{justify-self:center;width:min(100%,460px)}
+ #notices #localEcho{font-size:14px}
+ #globalLog{width:min(100%,330px);font-size:13px;max-height:23dvh}
+}
+@media(max-width:740px){#finder{top:calc(4% + 55px)}#messageArea{top:calc(4% + 132px)}#chat{bottom:32%}}
+@media(max-width:560px){#chat{bottom:22%}body.walk:not(.taking) #place{max-width:43%;overflow-wrap:anywhere}#place h1{font-size:clamp(22px,6vw,30px)}}
+@media(max-height:500px){#globalLog{max-height:20dvh;font-size:12px}#notices #localEcho{font-size:13px}#finder{top:4%}#finder p{display:none}#photoTools{bottom:2%;padding:6px 10px}#photoTools label{margin:0}#photoTools #shutter{width:40px;height:40px}#chat{bottom:14%}#print{max-height:57dvh}}
