@@ -5,6 +5,9 @@ import {day} from './passport-db.mjs'
 export function report(walk,command){
  const {one,all,run,transaction}=walk.store
  walk.flush()
+ if(command==='world-preview')return walk.resetWorld()
+ const reset=/^world-reset\/([a-f0-9]{32})$/.exec(command)
+ if(reset)return walk.resetWorld(reset[1])
  const page=/^export\/(\d{1,15})\/(\d{1,15})$/.exec(command)
  if(page){
   const end=Number(page[2])||one('SELECT coalesce(max(seq),0) n FROM events').n

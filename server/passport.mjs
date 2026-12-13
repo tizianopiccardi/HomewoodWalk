@@ -5,9 +5,10 @@ import {journal} from './journal.mjs'
 import {buildingAt,distance,mystery} from './exploration.mjs'
 import {cleanName} from '../src/protocol.js'
 import {warpFlag} from '../src/protocol.js'
+import {boards} from '../src/places.js'
 
 const signals=new Set(['map_opened','invite_seen','invite_dismissed','hint_shown','passport_opened','prompt_shown',
- 'prompt_dismissed','note_visible','card_visible','jay_visible','selfie_saved','muted','chat_muted',
+ 'prompt_dismissed','note_visible','card_visible','jay_visible','board_visible','selfie_saved','muted','chat_muted',
  'light_changed','idle_started','idle_ended','reading_seconds','tab_hidden','tab_visible','mobile','desktop'])
 const retention=90*day
 export function passport(dir,origin,deliver=localDelivery()){
@@ -20,7 +21,7 @@ export function passport(dir,origin,deliver=localDelivery()){
  const publicProfile=u=>({name:u.name,registered:!!u.registered,consent:!!u.consent,joined:u.joined,
   mailEnabled:!!deliver,byEmail:!!u.registered&&!!one('SELECT 1 FROM addresses WHERE owner=?',u.id)})
  const book=journal(store,track,stamp)
- let objects=book.active(),lastLoad=0
+ let objects=[],boardCounts,lastLoad=0
  function track(p,type,object=null,peer=null,detail=null){
   if(!p?.user?.consent||queue.length>=4096)return
   const {user:u,pose}=p
@@ -129,7 +130,11 @@ export function passport(dir,origin,deliver=localDelivery()){
   if(p.user.consent&&(!p.sample||t-p.sample>=3000&&distance(pos,p.samplePos)>1)){
    p.sample=t;p.samplePos={x:pos.x,z:pos.z};track(p,'position_sample')
   }
-  if(t-lastLoad>4000){objects=book.active();lastLoad=t}
+  if(!lastLoad||t-lastLoad>4000){
+   objects=book.active()
+   boardCounts=new Map(book.counts().map(({board,n})=>[board,n]))
+   lastLoad=t
+  }
   const jay=mystery(t)
   const items=[]
   for(const kind of ['note','card']){
@@ -137,7 +142,9 @@ export function passport(dir,origin,deliver=localDelivery()){
     .sort((a,b)=>distance(pos,a)-distance(pos,b)).slice(0,kind==='note'?12:4)
    for(const {id,x,z,author} of near)if(!author||!one('SELECT 1 FROM blocks WHERE owner=? AND other=?',p.user.id,author))items.push({id,x,z,kind})
   }
-  if(distance(jay,pos)<36&&!p.badges.has('jay-'+jay.day))items.push({id:jay.day,x:jay.x,z:jay.z,kind:'jay'})
+  for(const {id,x,z,yaw,scale} of boards)if(Math.hypot(x-pos.x,z-pos.z)<48)
+   items.push({id,x,z,yaw,scale,kind:'board',count:boardCounts.get(id)||0})
+  if(distance(jay,pos)<36&&!p.badges.has('jay-'+jay.day))items.push({id:jay.day,x:jay.x,z:jay.z,yaw:jay.yaw,kind:'jay'})
   // Walking changes distances much more frequently than membership.
   items.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)
   const state=JSON.stringify(items)
@@ -263,12 +270,12 @@ export function passport(dir,origin,deliver=localDelivery()){
    }else{
     check(p,'Waiting for your walk to connect. Try again in a moment.',409)
     throttle('post'+u.id,90)
-    if(['note','card','reply','drop','report'].includes(a)){
+    if(['note','pin','card','reply','drop','report'].includes(a)){
      throttle('write'+u.id,12)
      throttle('posts'+ip,60)
     }
     result=book.act(u,p,data)
-    if(!['open','readMail','hint','save','reply'].includes(a)){
+    if(!['open','board','readMail','hint','save','reply'].includes(a)){
      lastLoad=0
      update(p,true)
     }
@@ -294,5 +301,16 @@ export function passport(dir,origin,deliver=localDelivery()){
   for(const p of users)leave(p)
   flush();db.close()
  }
- return {handle,join,leave,update,action,signal,digest:auth.digest,close,store,flush}
+ function resetWorld(token){
+  const result=book.resetWorld(token)
+  if(result.archived!=null){
+   lastLoad=0
+   for(const p of users){
+    send(p,{worldReset:true})
+    update(p,true)
+   }
+  }
+  return result
+ }
+ return {handle,join,leave,update,action,signal,digest:auth.digest,close,store,flush,resetWorld}
 }

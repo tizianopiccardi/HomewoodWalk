@@ -2,6 +2,7 @@ import {generateRegistrationOptions,generateAuthenticationOptions,
  verifyRegistrationResponse,verifyAuthenticationResponse} from '@simplewebauthn/server'
 import {hash,id,day,check} from './passport-db.mjs'
 import {cleanName} from '../src/protocol.js'
+import {personalPins} from '../src/places.js'
 
 export function identity(store,origin,onChange,mail){
  const {one,run,transaction}=store
@@ -101,6 +102,12 @@ export function identity(store,origin,onChange,mail){
     run('INSERT OR IGNORE INTO stamps SELECT ?,badge,title,at FROM stamps WHERE owner=?',target,user.id)
     run('UPDATE objects SET carrier=NULL,held=NULL WHERE carrier=?',user.id)
     run('UPDATE objects SET author=? WHERE author=?',target,user.id)
+    // Both identities may have pinned on the same wall. Archive any excess
+    // in the combined journal, keeping the most recent notes on display.
+    run(`UPDATE objects SET expires=? WHERE id IN (
+     SELECT id FROM (SELECT o.id,row_number() OVER (PARTITION BY p.board ORDER BY o.at DESC,o.rowid DESC) slot
+      FROM objects o JOIN pins p ON p.item=o.id WHERE o.author=? AND o.hidden=0 AND o.expires IS NULL)
+     WHERE slot>?)`,Date.now(),target,personalPins)
     run('UPDATE OR IGNORE entries SET author=? WHERE author=?',target,user.id)
     run('DELETE FROM entries WHERE author=?',user.id)
     run('UPDATE mail SET owner=? WHERE owner=?',target,user.id)

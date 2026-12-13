@@ -48,5 +48,18 @@
 <p>Research events come from visitors who opted in. Reports of public content are reviewed separately.</p>
 <p id="progress" role="status"></p><div id="review"></div><div id="analysis"></div>
 </section>
+<section class="panel dwell" id="world">
+<div class="legend"><h2>World maintenance</h2><button id="previewReset">Reset world…</button></div>
+<p>Clear active notes, board pins and postcards across campus. Review the counts before you confirm.</p>
+<p id="resetStatus" role="status"></p>
+</section>
+<dialog id="resetDialog" aria-labelledby="resetTitle">
+<h2 id="resetTitle">Reset the shared world?</h2>
+<p id="resetCounts"></p>
+<p>This archives the posts, empties all boards and returns the two starter postcards to their original locations. Players keep their accounts, stamps and journal history. Activity and moderation records stay intact.</p>
+<label for="resetWord">This cannot be undone. Type <strong>RESET</strong> to continue.</label>
+<input id="resetWord" autocomplete="off" spellcheck="false">
+<div><button id="cancelReset" autofocus>Cancel</button><button id="confirmReset" disabled>Reset world</button></div>
+</dialog>
 <footer><span id="since"></span><span id="update"></span></footer>
 </main></body></html>

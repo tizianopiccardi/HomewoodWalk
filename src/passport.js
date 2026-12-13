@@ -1,5 +1,6 @@
 import './passport.css'
 import {finds} from './finds.js'
+import {boards,boardView,boardSize,personalPins} from './places.js'
 
 const $=id=>document.getElementById(id)
 const el=(type,text,style)=>{
@@ -9,13 +10,14 @@ const el=(type,text,style)=>{
  return node
 }
 const when=at=>new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric'})
-const label={note:'Read note',card:'Open postcard',jay:'Meet the Golden Jay'}
+const label={note:'Read note',card:'Open postcard',jay:'Collect Golden Jay stamp',board:'Read campus board'}
 const pages=['Today','Journal','Stamps','Profile']
 export function passportUI(){
  const touch=matchMedia('(pointer:coarse)').matches
  const panel=$('passport'),leaf=$('leaf'),error=$('bookError'),inspect=$('inspect'),button=$('passportBtn')
  let profile,session,send,pins,near,release,toastTimer,joined=false,book,opened,lastActivity=Date.now(),idle=false
- let busy=false,held=false,tab=0
+ const guide=$('jayGuide')
+ let busy=false,held=false,tab=0,travel
  async function call(action,fields={}){
   const res=await fetch('/api/passport',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({action,session,...fields}),signal:AbortSignal.timeout(8500)})
@@ -83,23 +85,52 @@ export function passportUI(){
    await call(kind,{text});finish(card?'Your postcard is waiting for its first traveler.':'Note pinned. Find replies in your journal.')
   })
  }
- async function openItem(item,entry){
+ async function openBoard(board){
+  const {notes}=await call('board',{board:board.id})
+  reset()
+  opened={id:board.id,at:Date.now()}
+  leaf.append(sub('Campus board · '+board.wall),heading(board.title))
+  const full=notes.filter(n=>n.mine).length>=personalPins
+  if(full)leaf.append(note('You have two notes here. Open one to remove it before posting another.'))
+  else leaf.append(btn('Pin a sticky note',()=>{
+   reset()
+   leaf.append(btn('← '+board.title+' board',()=>openBoard(board),'quiet'))
+   editor('Pin to '+board.title,'Leave a message for campus…','Pin to board',async text=>{
+    await call('pin',{board:board.id,text})
+    await openBoard(board)
+   })
+  },'ink'))
+  leaf.append(note(`This board keeps the latest ${boardSize} notes. Each visitor can pin two. Older notes move to the journal.`))
+  const grid=el('div',null,'noticeBoard')
+  if(!notes.length)grid.append(el('div','Be the first to leave a note here.','emptyBoard'))
+  for(const n of notes){
+   const sticky=btn('',()=>openItem(n.id,board),'sticky')
+   sticky.append(el('span',n.body),sub((n.mine?'You':n.author)+' · '+when(n.at)))
+   grid.append(sticky)
+  }
+  leaf.append(grid,btn('Refresh board',()=>openBoard(board),'quiet'))
+ }
+ async function openItem(item,board){
   const o=await call('open',{item})
   reset()
   opened={id:item,at:Date.now()}
-  const card=o.kind==='card',live=o.expires>Date.now()
+  const card=o.kind==='card',live=o.expires===null||o.expires>Date.now()
+  const site=boards.find(b=>b.id===o.board)
+  if(board)leaf.append(btn('← '+board.title+' board',()=>openBoard(board),'quiet'))
   const paper=el('article',null,card?'letter bluePaper':'letter')
-  paper.append(sub((card?'Traveling postcard':'Campus note')+' · '+when(o.at)),el('blockquote',o.body),note('From '+o.author+' · '+(live?'Until '+when(o.expires):'Archived')))
+  const state=!live?'Archived':site?'Pinned':'Until '+when(o.expires)
+  paper.append(sub((card?'Traveling postcard':site?site.title+' board':'Campus note')+' · '+when(o.at)),el('blockquote',o.body),note('From '+o.author+' · '+state))
   leaf.append(paper)
   const act=async(action,fields={})=>{
    await call(action,{item,...fields})
-   return openItem(item)
+   return openItem(item,board)
   }
   function tools(e){
    const entry=e?.id
    const tool=(name,action)=>btn(name,async()=>{
     if(!confirm(name+'?'))return
     await call(action,{item,entry})
+    if(board)return openBoard(board)
     finish(action==='remove'?'Removed.':'Posts from this author are now hidden.')
    },'quiet')
    if(e?e.mine:o.mine)return tool('Remove','remove')
@@ -162,6 +193,7 @@ export function passportUI(){
   const clue=hero(sub('Daily mystery · '+book.day),heading(found?'Found · '+found.title:'Find the '+book.edition+' Jay'),
    note(found?'Come back after midnight in Baltimore for the next clue.':book.clue))
   if(!found){
+   clue.append(note('Look for a golden bird on a blue pedestal. Follow the arrows nearby, then '+(touch?'tap the prompt':'press E')+' to collect today’s stamp.'))
    if(book.hint)clue.append(note('Look near '+book.hint+'.'))
    else{
     const hint=btn('Reveal a hint',async()=>{
@@ -178,6 +210,17 @@ export function passportUI(){
   if(book.carrying)leaf.append(btn('Deliver your postcard',()=>openItem(book.carrying.id),'ink'))
   leaf.append(heading('Leave something here'),note('Pin a thought to this spot or send a story across campus. Look for yellow notes and blue envelopes as you walk.'),
    row(btn('Leave a note',()=>create('note'),'ink'),btn('Start a postcard',()=>create('card'))))
+  const links=el('div',null,'boardLinks')
+  for(const b of boards){
+   const visit=btn(b.title+' →',()=>{
+    panel.close()
+    travel(...boardView(b))
+   })
+   visit.setAttribute('aria-label',b.title+' →')
+   visit.append(sub(b.wall))
+   links.append(visit)
+  }
+  leaf.append(heading('Campus boards'),note('Visit a board to read and pin sticky notes. They stay until the board fills up.'),links)
  }
  function journal(){
   leaf.append(heading('Your journal'))
@@ -185,7 +228,7 @@ export function passportUI(){
   if(book.mail.length)leaf.append(btn('Mark updates read',async()=>{await call('readMail');await page(1)},'quiet'))
   for(const m of book.mail.slice(0,8))leaf.append(btn((m.opened?'':'● ')+m.body+' · '+when(m.at),()=>openItem(m.item),'list'))
   if(book.history.length)leaf.append(sub('Saved & shared'))
-  for(const h of book.history)leaf.append(btn((h.expires<Date.now()?'Archived':h.kind==='card'?'Postcard':'Note')+' · '+h.body,()=>openItem(h.id),'list'))
+  for(const h of book.history)leaf.append(btn((h.expires!==null&&h.expires<=Date.now()?'Archived':h.board?'Pinned':h.kind==='card'?'Postcard':'Note')+' · '+h.body,()=>openItem(h.id),'list'))
  }
  function album(){
   const ids=new Set(book.badges.map(b=>b.badge))
@@ -277,7 +320,11 @@ export function passportUI(){
   if(!profile||panel.open)return
   perform(async()=>{
    show();reset()
-   if(interact&&near)return near.kind==='jay'?jay():openItem(near.id)
+   if(interact&&near){
+    if(near.kind==='jay')return jay()
+    if(near.kind==='board')return openBoard(boards.find(b=>b.id===near.id))
+    return openItem(near.id)
+   }
    if(interact&&held){
     const state=await call('book')
     held=!!state.carrying
@@ -314,8 +361,8 @@ export function passportUI(){
    joined=true
    try{await start;if(profile)profile=await call('settings',{name})}catch{toast('Offline · Progress unavailable')}
   },
-  attach(scene,surface,camera,stop,changed){release=stop;pins=finds(scene,surface,camera,signal,changed)},
-  disconnect(){session=send=null;near=null;inspect.hidden=true;pins?.reset([])},
+  attach(scene,surface,camera,stop,changed,walk){release=stop;travel=walk;pins=finds(scene,surface,camera,signal,changed)},
+  disconnect(){session=send=null;near=null;inspect.hidden=guide.hidden=true;pins?.reset([])},
   receive(msg,broadcast){
    if(msg.session){
     session=msg.session;send=broadcast
@@ -326,6 +373,11 @@ export function passportUI(){
      if(count)toast(count+' new updates in your passport')
     }).catch(()=>{})
    }
+   if(msg.worldReset){
+    held=false;near=null;inspect.hidden=true
+    if(opened)panel.close()
+    toast('Campus posts refreshed. Previous posts are archived.')
+   }
    if(msg.items)pins.reset(msg.items)
    if(msg.stamp)toast('Stamp collected · '+msg.stamp.title)
   },
@@ -334,6 +386,9 @@ export function passportUI(){
    const update=pins.sample(x,z,t)
    if(!update)return
    near=update.nearest
+   if(guide.textContent!==update.guide)guide.textContent=update.guide
+   if(guide.hidden===!!update.guide)guide.hidden=!update.guide
+   if(inspect.dataset.kind!==(near?.kind||''))inspect.dataset.kind=near?.kind||''
    const title=near?label[near.kind]:held?'Deliver postcard':''
    const caption=touch?title:title+'  ·  E'
    if(inspect.textContent!==caption)inspect.textContent=caption

@@ -41,16 +41,19 @@ const spots=[
  ['Brody Learning Commons','Find a place to study together just beside the library.'],
  ['Wyman Quad','The lawn south of the Breezeway leads to a concert hall.']
 ].map(([name,clue])=>{
- const [title,x,z]=places.find(([label])=>label===name)
- return {title,x,z,clue}
+ // Put the bird in the first-person view, clear of the Keyser postcard.
+ const [title,u,v,yaw]=places.find(([label])=>label===name)
+ const side=name==='Keyser Quad'?1.1:0
+ const x=u-3.5*Math.sin(yaw)+side*Math.cos(yaw)
+ const z=v-3.5*Math.cos(yaw)-side*Math.sin(yaw)
+ return {title,x,z,yaw,clue}
 })
 const calendar=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'})
 export const dayOf=t=>calendar.format(t)
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function mystery(now){
  const day=dayOf(now),index=Math.floor(Date.parse(day)/86400000)
- const {x,z,title,clue}=spots[index%spots.length]
- return {day,x,z,title,clue,edition:index%7===0?'Gala':'Golden'}
+ return {day,...spots[index%spots.length],edition:'Golden'}
 }
 export const stops=places.slice(0,-1).map(([title,x,z])=>({x,z,title}))
 export const closest=p=>stops.reduce((a,b)=>distance(a,p)<distance(b,p)?a:b)

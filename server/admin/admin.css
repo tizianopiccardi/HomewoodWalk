@@ -91,3 +91,14 @@ footer{padding-bottom:30px;font-size:12px}
 #research article{padding:12px 0;border-top:1px solid #dbe4e8}
 #analysis ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;padding:0;list-style:none}
 #analysis li{padding:7px 0;border-top:1px solid #dbe4e8;font-variant-numeric:tabular-nums}
+#world p,#resetDialog p{margin:12px 0;line-height:1.5}
+#world button,#resetDialog button{border-radius:9px;padding:10px 15px;background:#edf5f8}
+#world #previewReset{background:#fcece7;color:#99361f}
+#resetDialog{border:none;width:min(460px,92vw);border-radius:18px;padding:25px;color:inherit}
+#resetDialog::backdrop{background:#05172899}
+#resetDialog label{margin:20px 0 10px}
+#resetDialog strong{display:inline;font:700 14px system-ui;letter-spacing:.04em}
+#resetDialog input{background:white;display:block;width:100%;padding:10px;margin:10px 0 18px;border:1px solid #8495a2;border-radius:8px}
+#resetDialog div{display:flex;justify-content:flex-end;gap:10px}
+#resetDialog #confirmReset{background:#a73622;color:white}
+#resetDialog button:disabled,#world button:disabled{opacity:.45;cursor:default}

@@ -34,6 +34,9 @@ export function database(dir){
  CREATE INDEX IF NOT EXISTS objects_by_time ON objects(expires);
  CREATE INDEX IF NOT EXISTS objects_by_author ON objects(author);
  CREATE UNIQUE INDEX IF NOT EXISTS one_card ON objects(carrier) WHERE carrier IS NOT NULL;
+ CREATE TABLE IF NOT EXISTS pins(
+  item TEXT PRIMARY KEY REFERENCES objects ON DELETE CASCADE, board TEXT NOT NULL);
+ CREATE INDEX IF NOT EXISTS pins_by_board ON pins(board);
  CREATE TABLE IF NOT EXISTS entries(
   id TEXT PRIMARY KEY, item TEXT REFERENCES objects ON DELETE CASCADE, author TEXT REFERENCES people ON DELETE SET NULL,
   kind TEXT, body TEXT, at INTEGER,x REAL,z REAL,hidden INTEGER DEFAULT 0);

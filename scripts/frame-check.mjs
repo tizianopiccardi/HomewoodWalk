@@ -35,8 +35,8 @@ try{
    use:async(list,count,stress)=>{
     const [a,b,rx,rz,heading,look]=list
     walk(a,b,heading,look)
-    if(stress)pass.receive({items:Array.from({length:17},(_,i)=>({
-     id:i.toString(16),kind:i===16?'jay':i>=12?'card':'note',
+    if(stress)pass.receive({items:Array.from({length:18},(_,i)=>({
+     id:i.toString(16),kind:i===17?'board':i===16?'jay':i>=12?'card':'note',count:12,
      x:a-4*Math.sin(heading)+(i%5-2)*1.7,z:b-4*Math.cos(heading)+(Math.floor(i/5)-1)*1.7
     }))})
     let ticks=[],cpu=[],tri=[],draw=[],stats={},bins={},materials={}

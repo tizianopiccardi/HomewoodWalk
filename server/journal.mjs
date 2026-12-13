@@ -1,37 +1,71 @@
 import {day,check,id} from './passport-db.mjs'
 import {closest,distance,mystery,buildingsList} from './exploration.mjs'
 import {cleanChat} from '../src/protocol.js'
+import {boards,boardSize,personalPins,inFront} from '../src/places.js'
 
 export function journal(store,track,stamp){
  const {one,all,run}=store
  const active=()=>all('SELECT * FROM objects WHERE expires>? AND hidden=0',Date.now())
- const item=id=>one('SELECT * FROM objects WHERE id=? AND hidden=0',id)
+ // Board notes have no expiry until archived. They never enter the loose item cache.
+ const item=id=>one('SELECT o.*,p.board FROM objects o LEFT JOIN pins p ON p.item=o.id WHERE o.id=? AND o.hidden=0',id)
+ const counts=()=>all(`SELECT board,count(*) n FROM objects o JOIN pins p ON p.item=o.id
+   WHERE o.expires IS NULL AND o.hidden=0 GROUP BY board`)
  const blocked=(me,who)=>who&&one('SELECT 1 FROM blocks WHERE owner=? AND other=?',me,who)
+ const clearSpot=(nearby,pos)=>![...boards,...nearby].some(o=>!o.carrier&&distance(pos,o)<1.6)
  const names=who=>one('SELECT name FROM people WHERE id=?',who)?.name||'Homewood'
- function place(kind,body,x,z,author=null){
+ function place(kind,body,x,z,author=null,board=null){
   const key=id(),now=Date.now()
   run('INSERT INTO objects(id,kind,author,body,x,z,at,expires) VALUES(?,?,?,?,?,?,?,?)',
-   key,kind,author,body,x,z,now,now+(kind==='note'?2:14)*day)
+   key,kind,author,body,x,z,now,board?null:now+(kind==='note'?2:14)*day)
+  if(board)run('INSERT INTO pins(item,board) VALUES(?,?)',key,board)
   return key
  }
  function release(owner){
   run('UPDATE objects SET carrier=NULL,held=NULL WHERE carrier=?',owner)
  }
+ function starters(){
+  place('card','Where would you take a friend on their first walk here?',43,72)
+  place('card','Add one sentence to the story. The clock struck thirteen and the Jay took flight…',70.23,137.44)
+ }
  function tend(){
   const now=Date.now()
   run('UPDATE objects SET carrier=NULL,held=NULL WHERE held<? OR expires<=? OR hidden=1',now-900000,now)
   run('DELETE FROM objects WHERE expires<?',now-90*day)
-  if(!one("SELECT id FROM objects WHERE kind='card' AND hidden=0 AND expires>?",now)){
-   place('card','Where would you take a friend on their first walk here?',43,72)
-   place('card','Add one sentence to the story. The clock struck thirteen and the Jay took flight…',70.23,137.44)
-  }
+  if(!one("SELECT id FROM objects WHERE kind='card' AND hidden=0 AND expires>?",now))starters()
  }
  run('UPDATE objects SET carrier=NULL,held=NULL')
  tend()
+ // A preview authorizes exactly the current set of live objects for one minute.
+ // Keep archived threads available to their owners, readers and moderators.
+ let pending
+ function resetWorld(token){
+  return store.transaction(()=>{
+   const now=Date.now()
+   const live=all(`SELECT id,kind,expires,carrier,x,z,
+    (SELECT count(*) FROM entries WHERE item=o.id AND hidden=0) responses
+    FROM objects o WHERE hidden=0 AND (expires IS NULL OR expires>?) ORDER BY id`,now)
+   const state=JSON.stringify(live)
+   if(token===undefined){
+    pending={token:id(),until:now+60000,state}
+    return {token:pending.token,notes:live.filter(o=>o.kind==='note'&&o.expires!==null).length,
+     pins:live.filter(o=>o.expires===null).length,cards:live.filter(o=>o.kind==='card').length,
+     held:live.filter(o=>o.carrier).length}
+   }
+   if(!pending||token!==pending.token)return {stale:true}
+   const preview=pending
+   pending=null
+   if(now>=preview.until||state!==preview.state)return {stale:true}
+   run(`UPDATE mail SET opened=1 WHERE opened=0 AND item IN
+    (SELECT id FROM objects WHERE hidden=0 AND (expires IS NULL OR expires>?))`,now)
+   run('UPDATE objects SET expires=?,carrier=NULL,held=NULL WHERE hidden=0 AND (expires IS NULL OR expires>?)',now,now)
+   starters()
+   return {archived:live.length}
+  })
+ }
  function book(u){
   const me=u.id,now=Date.now(),jay=mystery(now)
   const badges=all('SELECT badge,title,at FROM stamps WHERE owner=? ORDER BY at DESC',me)
-  const history=all(`SELECT id,body,kind,expires,author=? mine,x,z FROM objects o WHERE hidden=0 AND
+  const history=all(`SELECT id,body,kind,expires,author=? mine,x,z,(SELECT board FROM pins WHERE item=o.id) board FROM objects o WHERE hidden=0 AND
    (author=? OR carrier=? OR id IN (SELECT item FROM entries WHERE author=? AND hidden=0))
    AND NOT EXISTS(SELECT 1 FROM blocks WHERE owner=? AND other=o.author)
    ORDER BY max(at,coalesce((SELECT max(at) FROM entries WHERE item=o.id),0)) DESC LIMIT 60`,me,me,me,me,me)
@@ -44,7 +78,7 @@ export function journal(store,track,stamp){
   const rows=all(`SELECT * FROM entries WHERE item=? AND hidden=0 AND NOT EXISTS
    (SELECT 1 FROM blocks WHERE owner=? AND other=entries.author) ORDER BY at`,o.id,u.id)
   const me=u.id
-  return {id:o.id,kind:o.kind,body:o.body,at:o.at,expires:o.expires,x:o.x,z:o.z,
+  return {id:o.id,kind:o.kind,body:o.body,at:o.at,expires:o.expires,x:o.x,z:o.z,board:o.board,
    author:names(o.author),mine:o.author===me,system:!o.author,held:!!o.carrier,carrying:o.carrier===me,
    hearts:rows.filter(e=>e.kind==='heart').length,
    liked:rows.some(e=>e.kind==='heart'&&e.author===me),saved:rows.some(e=>e.kind==='save'&&e.author===me),
@@ -75,11 +109,34 @@ export function journal(store,track,stamp){
    log('jay_found',jay.day)
    return {title:jay.title,rank:one('SELECT count(*) n FROM stamps WHERE badge=?',badge).n}
   }
-  check(!u.banned||['open','report','block','remove'].includes(a),'Posting is paused for this account.')
+  check(!u.banned||['board','open','report','block','remove'].includes(a),'Posting is paused for this account.')
+  if(a==='board'||a==='pin'){
+   const b=boards.find(board=>board.id===d.board)
+   check(b&&pos&&distance(pos,b)<=5&&inFront(b,pos.x,pos.z),'Walk closer to this board.')
+   if(a==='board'){
+    const notes=all(`SELECT o.id,o.body,o.at,u.name author,o.author=? mine
+     FROM pins p JOIN objects o ON o.id=p.item JOIN people u ON u.id=o.author
+     WHERE p.board=? AND o.hidden=0 AND o.expires IS NULL
+     AND NOT EXISTS(SELECT 1 FROM blocks WHERE owner=? AND other=o.author)
+     ORDER BY o.at DESC,o.rowid DESC LIMIT ?`,me,b.id,me,boardSize)
+    log('board_opened',b.id)
+    return {notes}
+   }
+   check(text,'Write a short message first.')
+   const created=store.transaction(()=>{
+    const pins=all(`SELECT o.id,o.author FROM pins p JOIN objects o ON o.id=p.item
+     WHERE p.board=? AND o.hidden=0 AND o.expires IS NULL ORDER BY o.at,o.rowid`,b.id)
+    check(pins.filter(o=>o.author===me).length<personalPins,'Remove one of your sticky notes from this board first.')
+    if(pins.length>=boardSize)run('UPDATE objects SET expires=? WHERE id=?',now,pins[0].id)
+    return place('note',text,b.x,b.z,me,b.id)
+   })
+   log('note_pinned',created,{board:b.id})
+   return {created}
+  }
   if(a==='note'||a==='card'){
    check(pos&&text,'Write a short message first.')
    const nearby=active()
-   check(!nearby.some(o=>!o.carrier&&distance(pos,o)<1.6),'Give the next find a little space. Walk a few steps.')
+   check(clearSpot(nearby,pos),'Give the next find a little space. Walk a few steps.')
    check(nearby.filter(o=>distance(pos,o)<20).length<12,'This spot is full. Try another path.')
    check(nearby.length<500,'All campus places are taken right now.')
    check(nearby.filter(o=>o.author===me&&o.kind===a).length<(a==='note'?3:1),'Your active places are full. Retire one in your journal.')
@@ -90,7 +147,8 @@ export function journal(store,track,stamp){
   }
   const o=item(String(d.item))
   check(o&&!blocked(me,o.author),'This item is no longer available.')
-  const own=o.author===me,live=now<o.expires,near=live&&!o.carrier&&pos&&distance(pos,o)<=5
+  const own=o.author===me,live=o.expires===null||now<o.expires
+  const near=live&&!o.carrier&&pos&&distance(pos,o)<=5&&(!o.board||boards.some(b=>b.id===o.board&&inFront(b,pos.x,pos.z)))
   const known=own||o.carrier===me||one('SELECT 1 FROM entries WHERE item=? AND author=?',o.id,me)
   check(near||known,'Walk closer to open this.')
   const eid=typeof d.entry==='string'?d.entry:''
@@ -132,7 +190,7 @@ export function journal(store,track,stamp){
      return detail(u,o)
     }
     mark(a)
-    if(a==='heart'&&!own){
+    if(a==='heart'&&!own&&!o.board){
      run(`UPDATE objects SET expires=min(at+?,at+?+(SELECT count(*) FROM entries WHERE item=? AND kind='heart' AND author!=?)*?) WHERE id=?`,
       7*day,2*day,o.id,o.author,day/4,o.id)
     }
@@ -149,7 +207,7 @@ export function journal(store,track,stamp){
    if(a==='drop'){
     check(distance(pos,o)>=15,'Carry it at least 15 metres from the last stop.')
     check(text,'Add a line to the journey.')
-    check(!active().some(b=>!b.carrier&&distance(pos,b)<1.6),'Take a few more steps to a clear spot.')
+    check(clearSpot(active(),pos),'Take a few more steps to a clear spot.')
     check(active().filter(b=>!b.carrier&&distance(pos,b)<20).length<12,'Try a quieter spot.')
     mark('leg',text,pos.x,pos.z)
     const count=one("SELECT count(*) n FROM entries WHERE item=? AND kind='leg'",o.id).n
@@ -161,5 +219,5 @@ export function journal(store,track,stamp){
   log('card_'+a,o.id)
   return {}
  }
- return {act,tend,release,book,active}
+ return {act,tend,release,book,active,counts,resetWorld}
 }

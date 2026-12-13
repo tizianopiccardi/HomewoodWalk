@@ -15,7 +15,7 @@ import {hallID,hallPassage,hallObstacle,hallPoint} from './hackerman.js'
 import {pierLayout} from './colonnade.js'
 import {inRing,segmentDistance} from './geo.js'
 import {garageCut} from './garage.js'
-import {places} from './places.js'
+import {places,boards} from './places.js'
 export {places}
 export function navigation(data,border){
  if(data.benches&&data.bins&&data.shrubs){
@@ -36,6 +36,13 @@ export function navigation(data,border){
  const steps=data.steps=siteSteps(data.paths)
  const walls=data.wallCaps=siteCollision(data.walls)
  function free(x,z,feet=-Infinity){
+  // Keep the camera clear of the projecting frame, including at the loggia.
+  for(const b of boards){
+   const u=x-b.x,v=z-b.z
+   if(Math.abs(u)>1.5||Math.abs(v)>1.5)continue
+   const c=Math.cos(b.yaw),s=Math.sin(b.yaw)
+   if(Math.abs(u*c-v*s)<1.21*b.scale+.23&&Math.abs(u*s+v*c)<.36)return false
+  }
   if(data.dancers?.some(p=>(x-p.x)**2+(z-p.z)**2<.63||
     (x-p.speaker.x)**2+(z-p.speaker.z)**2<.23))return false
   if(forecourtObstacle(x,z)||steps.blocked(x,z)||walls(x,z,feet)||gateBlock(x,z))return false

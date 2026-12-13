@@ -193,6 +193,9 @@ function takeoff(){
 $('#jump').onpointerdown=e=>{e.preventDefault();takeoff()}
 $('#jump').onclick=e=>{if(!e.detail)takeoff()}
 function ground(){
+ return walkingHeight(x,z,inside,floor)
+}
+function walkingHeight(x,z,inside=false,floor=surface(x,z)){
  const tunnel=tunnelFloor(x,z,inside,surface)
  if(Number.isFinite(tunnel))return tunnel
  const plaza=brodyFloor(x,z)
@@ -517,7 +520,7 @@ import('./jay.js').then(m=>m.dancers(scene,surface,free,data,showDances)).then(g
  jays=group
  jays.arrange(room?.seed,room?room.elapsed+performance.now()-room.received:0)
 }).catch(e=>console.error('Jay unavailable',e))
-pass.attach(scene,surface,camera,()=>{release();social.close()},()=>{dirty=true})
+pass.attach(scene,walkingHeight,camera,()=>{release();social.close()},()=>{dirty=true},walk)
 const name=await pendingName
 const station=new Station()
 const listen=soundscape($('#sound'),$('#wave'),data.trees,()=>({x,z,yaw,light:+selector.value}),

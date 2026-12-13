@@ -227,3 +227,37 @@ async function study(command){
 }
 $('study').onclick=()=>study('report')
 $('export').onclick=()=>study('export')
+
+const dialog=$('resetDialog'),word=$('resetWord'),confirmReset=$('confirmReset'),preview=$('previewReset')
+let resetToken
+preview.onclick=async()=>{
+ if(!keys||preview.disabled)return
+ preview.disabled=true
+ $('resetStatus').textContent='Checking the world…'
+ try{
+  const {token,notes,pins,cards,held}=await request(null,'7d',0,'world-preview')
+  resetToken=token
+  $('resetCounts').textContent=`Loose notes · ${notes}   /   Board pins · ${pins}   /   Postcards · ${cards} (${held} being carried)`
+  $('resetStatus').textContent=''
+  word.value=''
+  confirmReset.disabled=true
+  dialog.showModal()
+ }catch{$('resetStatus').textContent='Could not load the preview. Try again.'}
+ finally{preview.disabled=false}
+}
+word.oninput=()=>{confirmReset.disabled=word.value!=='RESET'}
+$('cancelReset').onclick=()=>dialog.close()
+dialog.onclose=()=>{resetToken=null;word.value=''}
+confirmReset.onclick=async()=>{
+ if(!resetToken||word.value!=='RESET'||confirmReset.disabled)return
+ const token=resetToken
+ confirmReset.disabled=preview.disabled=true
+ dialog.close()
+ $('resetStatus').textContent='Resetting the world…'
+ try{
+  const result=await request(null,'7d',0,'world-reset/'+token)
+  $('resetStatus').textContent=result.stale?'Preview expired or the world changed. Review the counts again.':
+   `World reset. Archived ${result.archived} items and placed two fresh starter postcards.`
+ }catch{$('resetStatus').textContent='Reset status unknown. Check the preview before trying again.'}
+ finally{preview.disabled=false}
+}

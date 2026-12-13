@@ -1,4 +1,19 @@
 import {hallPoint} from './hackerman.js'
+// Wall centres and the outward normal of each facade. Keyser is the blank
+// brick return beside the westernmost column, quadPoint(-9.01, -16.85).
+// The case stands 9 cm proud of the wall. Approach it from the courtyard.
+export const boards=[
+ ['keyser-01','Keyser Quad','Breezeway',59.0855,109.9415,.049-Math.PI,.86],
+ ['beach-02','The Beach','Milton S. Eisenhower Library',165.704,77.231,1.6198,.51],
+ ['wyman-03','Wyman Quad','Barton Hall',50.282,262.062,1.6303,.57],
+ ['freshman-04','Freshman Quad','AMR II',202.472,-164.384,.0509]
+].map(([id,title,wall,x,z,yaw,scale=.65])=>({id,title,wall,x:x+.09*Math.sin(yaw),z:z+.09*Math.cos(yaw),yaw,scale}))
+export function boardView({x,z,yaw,scale}){
+ const distance=Math.max(3.1,4.6*scale)
+ return [x+distance*Math.sin(yaw),z+distance*Math.cos(yaw),yaw,-.055]
+}
+export const inFront=(b,x,z)=>(x-b.x)*Math.sin(b.yaw)+(z-b.z)*Math.cos(b.yaw)>0
+export const boardSize=12,personalPins=2
 export const places=[
  ['Keyser Quad',45,72,1.52],['Gilman Hall',22.4,72.61,1.52,.419],['The Beach',228,77,1.44],
  ['Homewood Museum',213.01,15.77,.647,.1],['Bloomberg Student Center',195.71,257.29,-.62],
