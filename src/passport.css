@@ -1,7 +1,7 @@
-#join :is(#accountLinks,#disclosure){text-align:center;margin-top:14px;color:#ffe3ac;font-size:13px}
-#join #disclosure{font:12px/1.55 system-ui;color:#c5d6e6}
-#join :is(#accountLinks,#disclosure) button{display:inline;background:none;border:0;color:#ffe3ac;height:auto;padding:0 3px;font:inherit;font-weight:600;backdrop-filter:none}
-#join :is(#accountLinks,#disclosure) button:hover{text-decoration:underline}
+#join #accountLinks{text-align:center;margin-top:14px;color:#ffe3ac;font-size:13px}
+#join #enroll{margin-left:10px}
+#join #accountLinks button{display:inline;background:none;border:0;color:#ffe3ac;height:auto;padding:0 3px;font:inherit;font-weight:600;backdrop-filter:none}
+#join #accountLinks button:hover{text-decoration:underline}
 #passportBtn{padding:0 15px;color:#ffdf9f}
 #passport{width:min(500px,94vw);overscroll-behavior:contain;box-shadow:0 28px 120px #031e3766;scrollbar-width:thin;user-select:text}
 #passport .binding{padding:26px 25px 0;background:linear-gradient(115deg,#0e253b,#194467);color:#fff;border-bottom:3px solid #deb979}

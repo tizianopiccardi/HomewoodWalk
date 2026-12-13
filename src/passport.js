@@ -204,11 +204,11 @@ export function passportUI(){
  }
  async function auth(mode){
   show();reset()
-  const enrolling=mode==='register',remove=mode==='delete'
-  leaf.append(heading(enrolling?'Keep your passport':remove?'Delete your account':'Sign in'),
-   note(enrolling?'Keep your guest name, notes and stamps. Choose a sign-in method you can access when you return.':remove?'Confirm to permanently delete your progress, posts and linked research records. This cannot be undone.':'Use the same method you chose when you registered.'))
+  const enrolling=mode==='register'
+  leaf.append(heading(enrolling?'Keep your passport':'Sign in'),
+   note(enrolling?'Keep your guest name, notes and stamps. Choose a sign-in method you can access when you return.':'Use the same method you chose when you registered.'))
   const merge=el('input');merge.type='checkbox'
-  if(!enrolling&&!remove&&!profile.registered){
+  if(!enrolling&&!profile.registered){
    const l=el('label')
    l.append(merge,' Merge this guest’s stamps, notes and postcards into my account.')
    leaf.append(l,note('Signing in replaces this guest session. Unmerged guest progress cannot be recovered here.'))
@@ -221,13 +221,13 @@ export function passportUI(){
    $('signIn').textContent='Account'
    finish('Passport saved. Sign in with your '+(byEmail?'email':'passkey')+' when you return.')
   }
-  if(profile.mailEnabled&&(!remove||profile.byEmail)){
-   leaf.append(btn(remove?'Verify deletion by email':'Use email',()=>{
+  if(profile.mailEnabled){
+   leaf.append(btn('Use email',()=>{
     reset()
     const email=el('input')
     email.type='email';email.autocomplete='email';email.required=true
     email.placeholder='Email address';email.setAttribute('aria-label','Email address')
-    leaf.append(heading(remove?'Confirm account deletion':enrolling?'Register by email':'Sign in by email'),email,
+    leaf.append(heading(enrolling?'Register by email':'Sign in by email'),email,
      note('We use your email for one-time codes. Your address stays private. Delivery may take a few minutes.'),
      btn('Send code',async()=>{
       if(!email.reportValidity())return
@@ -237,7 +237,7 @@ export function passportUI(){
       code.type='text';code.inputMode='numeric';code.maxLength=8;code.autocomplete='one-time-code'
       code.placeholder='8-digit code';code.setAttribute('aria-label',code.placeholder)
       leaf.append(heading('Check your inbox'),note('Enter the code sent to '+email.value+'. It expires in 10 minutes. Check spam if it has not arrived.'),code,
-       btn(remove?'Permanently delete account':enrolling?'Create account':'Sign in',async()=>{
+       btn(enrolling?'Create account':'Sign in',async()=>{
         await call('verifyCode',{mode,code:code.value.trim(),merge:merge.checked,name:$('playerName').value})
         done(true)
        },'ink'),btn('Start over',()=>auth(mode),'quiet'))
@@ -245,14 +245,13 @@ export function passportUI(){
      },'ink'),btn('Back',()=>auth(mode),'quiet'))
     email.focus()
    }))
-   if(remove)return
   }
   if(!isSecureContext||!window.PublicKeyCredential||location.hostname==='127.0.0.1'){
    leaf.append(note('Passkeys need a supported browser on HTTPS or localhost. You can still walk as a guest.'));return
   }
   const optionsJSON=await call('challenge',{mode,name:$('playerName').value})
   const api=await import('@simplewebauthn/browser')
-  leaf.append(btn(enrolling?'Create passkey':remove?'Confirm deletion':'Use passkey',async()=>{
+  leaf.append(btn(enrolling?'Create passkey':'Use passkey',async()=>{
    let answer
    try{answer=await (enrolling?api.startRegistration:api.startAuthentication)({optionsJSON})}
    catch{throw Error('Passkey canceled or unavailable. Try again on a device with screen lock enabled.')}
@@ -263,24 +262,6 @@ export function passportUI(){
  function account(){
   leaf.append(heading(profile.name||$('playerName').value),note(profile.registered?(profile.byEmail?'Registered · Email sign-in':'Registered · Passkey sign-in'):'Guest · Saved in this browser'))
   if(!profile.registered)leaf.append(row(btn('Create account',()=>auth('register'),'ink'),btn('Sign in',()=>auth('login'))))
-  leaf.append(heading('Privacy & research'),note('We count visits and activity in aggregate. Your passport, public posts and their locations are stored to run the game. Archived posts expire after 90 days.'))
-  const box=el('input');box.type='checkbox';box.checked=profile.consent
-  const l=el('label')
-  l.append(box,' Share my activity for research (optional)')
-  leaf.append(l,note('Includes time, approximate in-game positions, interactions and return visits under a random ID for 90 days. No chat text, photo files or credentials. Turn this off to erase linked event records.'))
-  box.onchange=()=>perform(async()=>{
-   profile=await call('settings',{consent:box.checked})
-   if(profile.consent)signal(matchMedia('(pointer:coarse)').matches?'mobile':'desktop')
-   toast('Privacy preference saved.')
-  })
-  leaf.append(row(btn('Download my data',async()=>{
-   const data=await call('export')
-   const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
-   a.download='homewood-passport.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
-  }),btn('Delete my data',async()=>{
-   if(profile.registered)return auth('delete')
-   if(confirm('Permanently delete your guest progress, posts and research records?')){await call('delete');location.reload()}
-  },'quiet')))
   if(profile.registered)leaf.append(btn('Sign out',async()=>{await call('logout');location.reload()}))
  }
  async function page(i){
@@ -307,7 +288,7 @@ export function passportUI(){
  }
  const start=call('start').then(u=>{
   profile=u
-  button.hidden=$('accountLinks').hidden=$('disclosure').hidden=false
+  button.hidden=$('accountLinks').hidden=false
   if(u.name&&!joined&&document.activeElement!==$('playerName'))$('playerName').value=u.name
   if(u.registered){$('signIn').textContent='Account';$('enroll').hidden=true}
  }).catch(()=>{})
@@ -317,7 +298,6 @@ export function passportUI(){
  panel.addEventListener('close',logRead)
  $('signIn').onclick=()=>perform(()=>profile?.registered?page(3):auth('login'))
  $('enroll').onclick=()=>perform(()=>auth('register'))
- $('privacy').onclick=()=>perform(()=>page(3))
  for(const [key,id] of [['selfie_saved','savePhoto'],['muted','sound'],['chat_muted','hear'],['chat_muted','hearGlobal'],['invite_dismissed','hideMob']]){
   $(id).addEventListener('click',()=>signal(key))
  }
