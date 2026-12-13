@@ -7,7 +7,7 @@
 <div class="shade"></div>
 <header><svg width="46" height="56" viewBox="0 0 52 64" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 60h48M5 56h42M8 52h36M10 52V36m4 16V36m8 16V36m8 16V36m8 16V36m4 16V36M6 35h40L26 24zM17 29V15h18v14M15 15h22M20 15V9q6-12 12 0v6M26 4V0M19 10h14"/><circle cx="26" cy="20" r="2.6"/></svg>
 <div>Homewood<small>Johns Hopkins University</small></div></header>
-<nav><div id="online" role="status"><span id="onlineCount">Connecting</span></div><select id="lighting" hidden title="Lighting (L)" aria-label="Time of day"></select><button id="sound" aria-label="Toggle campus audio" aria-pressed="false" title="Enable campus audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="wave" d="m16 9 6 6m0-6-6 6"/></svg></button><button id="mapBtn"><svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></svg>Campus map</button><button id="info" title="About &amp; feedback" aria-label="About and feedback"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1.5 0h3M12 7v.4"/></svg></button></nav>
+<nav><div id="online" role="status"><span id="onlineCount">Connecting</span></div><select id="lighting" hidden title="Lighting (L)" aria-label="Time of day"></select><button id="sound" aria-label="Toggle campus audio" aria-pressed="false" title="Enable campus audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="wave" d="m16 9 6 6m0-6-6 6"/></svg></button><button id="mapBtn"><svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></svg>Campus map</button><button id="info" title="About &amp; feedback" aria-label="About and feedback"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1.5 0h3M12 7v.4"/></svg></button><button id="passportBtn" hidden title="Campus passport (R)" aria-label="Campus passport"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="4.5"/><ellipse cx="12" cy="10" rx="2" ry="4.5"/><path d="M8 10h8m-7 8h6"/></svg><span>Passport</span></button></nav>
 <section id="place"><small id="mode"></small><h1 id="title">Keyser Quad</h1><div id="hint">Preparing the grounds…</div></section>
 <button id="mini" title="Open campus map (M)" aria-label="Nearby buildings, visitors and dancing Jays · Open campus map"><canvas id="minimap" aria-hidden="true"></canvas><canvas id="dots" aria-hidden="true"></canvas></button>
 <div id="actions" role="group" aria-label="Player actions">
@@ -76,6 +76,16 @@
  <label for="playerName">Display name</label>
  <div class="nameField"><input id="playerName" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Enter a name"><button type="button" id="shuffle" aria-label="Pick a random name" title="Pick a random name"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></svg></button></div>
  <button id="enter" type="submit">Join walk <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+ <div id="accountLinks" hidden><button type="button" id="signIn">Sign in</button> · <button type="button" id="enroll">Create account</button></div>
+ <div id="disclosure" hidden>Guest progress stays linked to this browser. We count visits and activity. <button id="privacy" type="button">Privacy &amp; research</button></div>
 </form>
 </div>
+<dialog id="passport" aria-label="Campus passport">
+ <div class="counter"></div>
+ <div class="binding"><small>Homewood &nbsp; / &nbsp; Field journal</small><h2>Campus passport</h2>
+ <button id="shutBook" aria-label="Close passport">×</button>
+ <div id="sections"></div></div>
+ <div id="bookError" role="alert" hidden></div><div id="leaf"></div>
+</dialog>
+<button id="inspect" hidden></button><output id="stampToast" hidden></output>
 <script type="module" src="/src/main.js"></script></body></html>

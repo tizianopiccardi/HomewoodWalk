@@ -1,7 +1,7 @@
 import {chatRadius,chatCooldown,cleanChat,photoDelay,battleMs,mobInterval,mobDuration,danceNames,phraseMs} from '../src/protocol.js'
 
 // No transcripts or player profiles. The only round state lives in this room.
-export function socialRoom(players,send,announce,stopDance){
+export function socialRoom(players,send,announce,stopDance,walk){
  let mob,round
  const routines=[]
  function routine(){
@@ -32,12 +32,21 @@ export function socialRoom(players,send,announce,stopDance){
   text=cleanChat(text)
   if(!text||time-p.lastChat<chatCooldown)return
   p.lastChat=time
+  if(walk){
+   let audience=0
+   for(const q of players.values())if(q!==p&&(global||Math.hypot(q.pose.x-p.pose.x,q.pose.y-p.pose.y,q.pose.z-p.pose.z)<=chatRadius)){
+    audience++
+    if(!global)walk.action(q,'chat_delivered',p)
+   }
+   walk.action(p,global?'global_chat_sent':'local_chat_sent',null,{audience})
+  }
   if(global)return announce({type:'globalChat',id:p.id,text})
   nearby(p,chatRadius,{type:'chat',id:p.id,text})
  }
  function photo(p,time){
   if(time-p.lastPhoto<photoDelay)return
   p.lastPhoto=time
+  if(walk)walk.action(p,'selfie',null,{audience:[...players.values()].filter(q=>Math.hypot(q.pose.x-p.pose.x,q.pose.z-p.pose.z)<=9).length})
   nearby(p,9,{type:'photo',id:p.id,at:time+photoDelay})
  }
  function score(final){

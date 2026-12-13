@@ -15,14 +15,14 @@ async function unlock(password,salt){
  const read=await api.importKey('raw',bits.slice(32),'AES-GCM',false,['decrypt'])
  return {auth,read}
 }
-async function request(password,period,page){
+async function request(password,period,page,command=''){
  const challenge=await fetch('/admin/challenge',{cache:'no-store'})
  if(!challenge.ok)throw Error(challenge.status)
  const {nonce,salt}=await challenge.json()
  const session=keys||await unlock(password,salt)
- const additionalData=utf8.encode(nonce+':'+period+':'+page)
+ const additionalData=utf8.encode(nonce+':'+period+':'+page+(command?':'+command:''))
  const proof=hex(await crypto.subtle.sign('HMAC',session.auth,additionalData))
- const response=await fetch('/admin/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nonce,proof,range:period,page})})
+ const response=await fetch('/admin/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nonce,proof,range:period,page,command})})
  if(!response.ok)throw Error(response.status)
  const {iv,data}=await response.json()
  const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
@@ -173,3 +173,57 @@ function renderInbox({count,items}){
 }
 $('newer').onclick=()=>{if(page>0)page--;refresh()}
 $('older').onclick=()=>{if((page+1)*10<stats.inbox.count)page++;refresh()}
+
+const line=(target,text,tag='p')=>{
+ const el=document.createElement(tag)
+ el.textContent=text;target.append(el);return el
+}
+let working=false
+async function study(command){
+ if(working||!keys)return
+ working=true
+ const progress=$('progress')
+ progress.textContent='Loading…'
+ try{
+  if(command==='export'){
+   const chunks=[]
+   let cursor=0,limit=0
+   do{
+    const {events,end}=await request(null,'7d',0,'export/'+cursor+'/'+limit)
+    if(!events.length)break
+    chunks.push(events.map(e=>JSON.stringify(e)+'\n').join(''))
+    cursor=events.at(-1).seq;limit=end
+    progress.textContent='Exporting through event '+cursor
+   }while(cursor<limit)
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(new Blob(chunks,{type:'application/x-ndjson'}))
+   link.download='homewood-events-'+new Date().toISOString().slice(0,10)+'.jsonl'
+   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+   progress.textContent='Export ready. Keep the file private and delete it when analysis is complete.'
+   return
+  }
+  const data=await request(null,'7d',0,command)
+  const review=$('review'),analysis=$('analysis')
+  review.replaceChildren();analysis.replaceChildren()
+  line(review,'Open reports · '+data.flags.length+(data.flags.length===30?' shown':''),'h3')
+  for(const flag of data.flags){
+   const article=line(review,'','article')
+   line(article,flag.kind+' · '+time(flag.at,stamp)+' ET · '+flag.reports+' reported')
+   line(article,flag.body,'blockquote')
+   for(const [verb,label] of [['hide','Hide content'],['resolve','Dismiss report']]){
+    line(article,label,'button').onclick=()=>{
+     if(confirm(label+'?'))study(verb+'/'+flag.item+'/'+flag.entry)
+    }
+   }
+  }
+  progress.textContent=(data.truncated?'Latest ':'')+num(data.total)+' events'+(data.since?' since '+time(data.since,stamp)+' ET':'')
+  line(analysis,num(data.people)+' participants · '+num(data.sessions)+' sessions · '+num(data.pairs)+' pairs met','h3')
+  line(analysis,'Returns after first observed activity, for complete UTC days in this sample')
+  line(analysis,data.returns.map(({n,returned,eligible})=>'Day '+n+' · '+(eligible?returned+' of '+eligible:'No eligible visits')).join('     /     '))
+  const list=line(analysis,'','ul')
+  for(const [key,value] of data.counts)line(list,key.replaceAll('_',' ')+' · '+num(value),'li')
+ }catch{progress.textContent='Request failed. Reload or sign in again.'}
+ finally{working=false}
+}
+$('study').onclick=()=>study('report')
+$('export').onclick=()=>study('export')

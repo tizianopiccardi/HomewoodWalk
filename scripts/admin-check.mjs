@@ -5,6 +5,7 @@ import {once} from 'node:events'
 import {createServer} from 'node:http'
 import {randomBytes,pbkdf2Sync} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {passport} from '../server/passport.mjs'
 import {feedback} from '../server/feedback.mjs'
 import {activity} from '../server/activity.mjs'
 import {admin} from '../server/admin.mjs'
@@ -23,7 +24,8 @@ for(let i=0;i<60;i++){
  time+=60000
  for(const p of group){stats.locate(p,null);stats.record('leave')}
 }
-const inbox=feedback(),handle=admin(stats,config,inbox)
+const walk=passport(null,'http://localhost')
+const inbox=feedback(),handle=admin(stats,config,inbox,walk)
 const files=sirv('dist')
 const server=createServer((req,res)=>{
  if(req.url==='/api/feedback')return inbox.handle(req,res)
@@ -61,6 +63,12 @@ try{
  assert.equal(await p.innerText('#dancing'),'1 dancing')
  await p.waitForFunction(()=>document.querySelector('#hot').textContent.includes('Most time'))
  await p.screenshot({path:'/tmp/homewood-source.jpg',fullPage:true,quality:90})
+ await p.click('#study')
+ await p.waitForSelector('#review h3')
+ assert.match(await p.innerText('#analysis'),/0 participants/)
+ const download=p.waitForEvent('download')
+ await p.click('#export')
+ assert.match((await download).suggestedFilename(),/events.*jsonl/)
  await p.click('[data-period="7d"]')
  await p.getByText('Peak players per 2 hours',{exact:false}).waitFor()
  await p.setViewportSize({width:390,height:844})
@@ -92,4 +100,4 @@ try{
  await p.click('#exit');await p.waitForSelector('#login')
  assert.deepEqual(errors,[])
  console.log('Private dashboard passed: wrong password, sign-in, replay rejected, counters, chart filters, mobile, live exit and logout')
-}finally{stop();ws.terminate();server.close();await b.close()}
+}finally{walk.close();stop();ws.terminate();server.close();await b.close()}

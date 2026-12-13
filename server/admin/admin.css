@@ -85,3 +85,9 @@ footer{padding-bottom:30px;font-size:12px}
 #messages a,#pager button{color:#126188}
 #pager{display:flex;justify-content:space-between;padding-top:22px}
 #pager button:disabled{opacity:.4}
+#research button{background:#edf5f8;border-radius:9px;color:#126188;padding:10px 15px;margin:3px}
+#research p{margin-top:10px;line-height:1.5}
+#research blockquote{overflow-wrap:anywhere;margin:12px 0}
+#research article{padding:12px 0;border-top:1px solid #dbe4e8}
+#analysis ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;padding:0;list-style:none}
+#analysis li{padding:7px 0;border-top:1px solid #dbe4e8;font-variant-numeric:tabular-nums}

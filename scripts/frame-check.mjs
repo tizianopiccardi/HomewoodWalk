@@ -32,9 +32,13 @@ try{
      throw Error('Invalid '+key+' '+[bad,m.material.type,m.material.name,m.geometry.type,arr.length,JSON.stringify(m.userData.ranges?.find(r=>r.end>bad/9)),...arr.slice(Math.max(0,bad-7),bad+7)])
     }
    }),
-   use:async(list,count)=>{
+   use:async(list,count,stress)=>{
     const [a,b,rx,rz,heading,look]=list
     walk(a,b,heading,look)
+    if(stress)pass.receive({items:Array.from({length:17},(_,i)=>({
+     id:i.toString(16),kind:i===16?'jay':i>=12?'card':'note',
+     x:a-4*Math.sin(heading)+(i%5-2)*1.7,z:b-4*Math.cos(heading)+(Math.floor(i/5)-1)*1.7
+    }))})
     let ticks=[],cpu=[],tri=[],draw=[],stats={},bins={},materials={}
     const direct=renderer.renderBufferDirect
     renderer.renderBufferDirect=function(cam,sc,g,m,o,range){
@@ -114,7 +118,7 @@ try{
  const log={}
  for(const [key,path] of Object.entries(routes)){
   if(process.env.ONLY&&!process.env.ONLY.includes(key))continue
-  const {bins,...summary}=await page.evaluate(([path,count])=>bench.use(path,count),[path,n])
+  const {bins,...summary}=await page.evaluate(([path,count,stress])=>bench.use(path,count,stress),[path,n,!!process.env.FINDS])
   log[key]={...summary,bins}
   console.log(key,JSON.stringify(summary))
  }

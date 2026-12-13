@@ -1,4 +1,5 @@
 import {createServer} from 'node:http'
+import {passport} from './passport.mjs'
 import {attachRoom} from './room.mjs'
 
 // Dev and preview share a loopback room. If npm start is already running,
@@ -10,8 +11,10 @@ export function campusRoom(){
  function connect({httpServer}){
   if(!httpServer)return
   let stop,retry,closed=false
-  let online=0
+  let online=0,walk
+  const start=()=>walk??=passport(null,process.env.HOMEWOOD_ORIGIN||'http://127.0.0.1:'+httpServer.address().port)
   const service=createServer((req,res)=>{
+   if(req.url==='/api/passport')return start().handle(req,res)
    if(req.url==='/api/online')res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({online}))
    else res.writeHead(404).end()
   })
@@ -20,9 +23,9 @@ export function campusRoom(){
    if(err.code!=='EADDRINUSE')throw err
    if(!closed)retry=setTimeout(bind,5000).unref()
   })
-  service.on('listening',()=>{stop=attachRoom(service,{locate(){},record(type){if(type==='sessions')online++;if(type==='leave')online--}})})
+  service.on('listening',()=>{stop=attachRoom(service,{locate(){},record(type){if(type==='sessions')online++;if(type==='leave')online--}}, {digest:req=>start().digest(req),join:(...args)=>start().join(...args),leave:p=>walk?.leave(p),action:(...args)=>walk?.action(...args),update:p=>walk?.update(p),signal:(p,d)=>walk?.signal(p,d)})})
   httpServer.once('close',()=>{
-   closed=true;clearTimeout(retry);stop?.();service.close()
+   closed=true;clearTimeout(retry);stop?.();service.close(()=>walk?.close())
   })
   bind()
  }

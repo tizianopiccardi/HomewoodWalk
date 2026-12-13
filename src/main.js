@@ -1,3 +1,4 @@
+import {passportUI} from './passport.js'
 import {socialHud} from './social.js'
 import {portrait} from './portrait.js'
 import {opaqueDistance} from './mist.js'
@@ -52,7 +53,8 @@ function unlockAudio(){
 $('#enter').addEventListener('click',unlockAudio,{once:true,capture:true})
 $('#join').addEventListener('submit',unlockAudio,{once:true,capture:true})
 visitorCount()
-const pendingName=playerName()
+const pass=passportUI()
+const pendingName=playerName(pass)
 let online,jays,room,orbitCamera,danceName,studio
 const moves=fetch('/assets/player-dances.bin').then(r=>r.arrayBuffer()).then(decodeDances)
 const canvas=$('#view'),dialog=$('dialog'),stride=new Stride(),keys=stride.keys
@@ -302,7 +304,7 @@ setupInfo(()=>{release();social.close()})
 function map(){
  if(dialog.open){dialog.close();return}
  aim.release();stride.clear();search.value='';filterPlaces()
- dialog.showModal();$('aside').scrollTop=0
+ pass.signal("map_opened");dialog.showModal();$('aside').scrollTop=0
 }
 $('#mini').onclick=map;$('#mapBtn').onclick=map;$('#close').onclick=map
 const search=$('#search')
@@ -372,7 +374,7 @@ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);moveStick(e)}
 pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))moveStick(e)}
 pad.onlostpointercapture=()=>{stick=[0,0];$('#pad i').style.transform=''}
 window.onkeydown=e=>{
- if($('#feedback').open)return
+ if($('#feedback').open||pass.open)return
  if(!online){
   if(e.key==='Enter'&&e.target===document.body&&!$('#welcome').hidden)$('#join').requestSubmit()
   return
@@ -389,6 +391,7 @@ window.onkeydown=e=>{
   return
  }
  if(!dialog.open&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  if(e.code==='KeyR'||e.code==='KeyE'){e.preventDefault();pass.read(e.code==='KeyE');return}
   if(e.code==='KeyY'){e.preventDefault();social.toggle('globalChat');return}
   if(e.code==='KeyT'||e.code==='Enter'&&e.target===document.body){e.preventDefault();social.toggle();return}
   if(e.code==='KeyP'){toggleStudio();return}
@@ -427,7 +430,7 @@ function step(time){
  requestAnimationFrame(step)
  const dt=Math.min(.066,(time-prev)/1000);prev=time
  if(!online||document.hidden){budget.reset();return}
- if(dialog.open||$('#feedback').open){jays?.sync(time);listen(time,data.dancers,camera);budget.reset();return}
+ if(dialog.open||pass.open||$('#feedback').open){jays?.sync(time);listen(time,data.dancers,camera);budget.reset();return}
  const k=key=>Number(keys.has(key))
  const spin=k('ArrowLeft')-k('ArrowRight')
  const f=k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown')-stick[1],r=k('KeyD')-k('KeyA')+stick[0]
@@ -466,6 +469,7 @@ function step(time){
   camera.rotation.set(pitch,yaw,0,'YXZ')
   camera.updateMatrixWorld()
  }
+ pass.sample(x,z,time)
  const visitors=online.update(x,z,y,yaw,jump.active,time,dt,studio.open)
  if(online.inMob&&danceName!==online.danceName){danceName=online.danceName;labels()}
  if(dirty||spin||aim.dragging)activeUntil=time+2000
@@ -513,6 +517,7 @@ import('./jay.js').then(m=>m.dancers(scene,surface,free,data,showDances)).then(g
  jays=group
  jays.arrange(room?.seed,room?room.elapsed+performance.now()-room.received:0)
 }).catch(e=>console.error('Jay unavailable',e))
+pass.attach(scene,surface,camera,()=>{release();social.close()},()=>{dirty=true})
 const name=await pendingName
 const station=new Station()
 const listen=soundscape($('#sound'),$('#wave'),data.trees,()=>({x,z,yaw,light:+selector.value}),
@@ -531,6 +536,6 @@ online=connect(scene,name,others=>{
    walk(u,v,yaw,pitch);break
   }
  }
-},arrangeDances,camera,reduced,station,listen.fire,social)
+},arrangeDances,camera,reduced,station,listen.fire,social,pass)
 requestAnimationFrame(step)
 document.body.dataset.ready='true'

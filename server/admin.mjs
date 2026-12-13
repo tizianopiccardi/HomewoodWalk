@@ -1,3 +1,4 @@
+import {report} from './passport-report.mjs'
 import {readFileSync} from 'node:fs'
 import {createHmac,randomBytes,timingSafeEqual,createCipheriv} from 'node:crypto'
 import {join} from 'node:path'
@@ -8,7 +9,7 @@ export function adminConfig(){
  if(!path)return null
  return JSON.parse(readFileSync(path,'utf8'))
 }
-export function admin(activity,config,inbox){
+export function admin(activity,config,inbox,walk){
  const files=new Map([['','text/html'],['admin.css','text/css'],['admin.js','text/javascript'],['gilman.jpg','image/jpeg']].map(([key,type])=>
   [key,[type,readFileSync(new URL('./admin/'+(key||'index.html'),import.meta.url))]]))
  const challenges=new Map(),failures=new Map()
@@ -64,13 +65,14 @@ export function admin(activity,config,inbox){
    }
    message=JSON.parse(body)
   }catch{return send(400)}
-  const {nonce,proof,range,page=0}=message||{}
+  const {nonce,proof,range,page=0,command=''}=message||{}
+  if(typeof command!=='string'||command.length>96||command&&!walk)return send(400)
   if(!Number.isSafeInteger(page)||page<0||page>1000)return send(400)
   if(!['1h','24h','7d'].includes(range)||typeof nonce!=='string'||typeof proof!=='string')return send(400)
   const challenge=challenges.get(nonce)
   challenges.delete(nonce)
   if(!challenge||challenge.ip!==ip||challenge.until<=Date.now())return send(401)
-  const aad=nonce+':'+range+':'+page
+  const aad=nonce+':'+range+':'+page+(command?':'+command:'')
   const expected=createHmac('sha256',key.subarray(0,32)).update(aad).digest()
   if(!/^[0-9a-f]{64}$/.test(proof)||!timingSafeEqual(expected,Buffer.from(proof,'hex'))){
    if(failures.size>=4096&&!failures.has(ip))return send(429)
@@ -84,7 +86,8 @@ export function admin(activity,config,inbox){
   const iv=randomBytes(12)
   const cipher=createCipheriv('aes-256-gcm',key.subarray(32),iv)
   cipher.setAAD(Buffer.from(aad))
-  const result={...activity.summary(range),inbox:inbox?.page(page)}
+  const result=command?report(walk,command):{...activity.summary(range),inbox:inbox?.page(page)}
+  if(!result)return send(400)
   const bytes=Buffer.concat([cipher.update(JSON.stringify(result)),cipher.final(),cipher.getAuthTag()])
   return send(200,{iv:iv.toString('hex'),data:bytes.toString('base64')})
  }

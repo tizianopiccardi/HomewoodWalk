@@ -31,7 +31,7 @@ export function setupInfo(release){
    if(res.status===429){status.textContent='Please wait a minute and try again.';return}
    if(!res.ok)throw Error()
    form.reset();status.textContent='Thank you! Your message was sent.'
-  }catch{status.textContent='Could not send. Please retry or use the email above.'}
+  }catch{status.textContent='Could not send. Please try again.'}
   finally{$('send').disabled=false}
  }
 }

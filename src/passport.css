@@ -1,0 +1,51 @@
+#join :is(#accountLinks,#disclosure){text-align:center;margin-top:14px;color:#ffe3ac;font-size:13px}
+#join #disclosure{font:12px/1.55 system-ui;color:#c5d6e6}
+#join :is(#accountLinks,#disclosure) button{display:inline;background:none;border:0;color:#ffe3ac;height:auto;padding:0 3px;font:inherit;font-weight:600;backdrop-filter:none}
+#join :is(#accountLinks,#disclosure) button:hover{text-decoration:underline}
+#passportBtn{padding:0 15px;color:#ffdf9f}
+#passport{width:min(500px,94vw);overscroll-behavior:contain;box-shadow:0 28px 120px #031e3766;scrollbar-width:thin;user-select:text}
+#passport .binding{padding:26px 25px 0;background:linear-gradient(115deg,#0e253b,#194467);color:#fff;border-bottom:3px solid #deb979}
+#passport h2{font-size:36px;letter-spacing:-1.3px;margin:14px 0 20px}
+#passport small{color:#597085;line-height:1.6;font-size:10px;letter-spacing:.14em}
+#passport .binding small{color:#eecc87}
+#passport #online{color:#fff;right:64px;font-size:11px}
+#passport #shutBook{position:absolute;top:12px;right:12px;width:38px;height:38px;font:25px Georgia;padding:0}
+#sections{display:flex;gap:4px;margin:0 -7px;justify-content:space-between}
+#sections button{border:0;border-radius:0;background:none;padding:0 7px;height:38px;font-size:13px}
+#sections .selected{color:#ffe4ab;box-shadow:inset 0 -3px #ffdf9f}
+#leaf{padding:23px 25px 29px;display:grid;gap:13px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+#leaf h3{font:normal 26px/1.14 Georgia;margin:5px 0 0;letter-spacing:-.02em}
+#leaf p,#leaf blockquote{margin:0;line-height:1.5}
+#leaf p{font-size:14px;color:#455e72}
+#leaf button{background:#fff9;border:1px solid #1d394432;color:#173951;padding:10px 15px;height:auto;min-height:40px;font:600 13px system-ui;backdrop-filter:none;white-space:normal}
+#leaf button:hover{background:#eadabe}
+#leaf .ink{background:#163e5d;color:white}
+#leaf .ink:hover{background:#245c7c}
+#leaf .quiet{background:transparent;border:none;font-size:12px;color:#695442;padding:2px;min-height:30px;justify-self:start}
+#leaf .list{border-radius:10px;justify-content:flex-start;text-align:left}
+#leaf label{font-size:14px;line-height:1.4}
+#leaf .opening{min-height:min(38vh,300px)}
+#leaf input:not([type=checkbox]),#leaf textarea{border:1px solid #26466144;padding:12px;font:16px system-ui;border-radius:9px;width:100%;resize:vertical;color:#18364a}
+#leaf canvas{width:100%;border-radius:12px}
+#leaf .folio,#leaf .letter{display:grid;gap:10px;padding:19px;background:linear-gradient(130deg,#ffefc6,#f4e4c5);border-radius:14px;border:1px solid #ccad743f}
+#leaf .folio button{justify-self:start}
+#leaf .letter{background:#ffeaad;border-radius:3px 3px 22px 3px;box-shadow:0 7px 12px #523c120d}
+#leaf .bluePaper{background:#d8e9f4}
+#leaf blockquote{font:22px/1.35 Georgia}
+#leaf .response{background:white;border-radius:10px;padding:13px}
+#leaf .response p{margin-top:5px}
+.bookRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.stampGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#leaf .seal{border:4px double;border-radius:14px;display:grid;text-align:center;padding:12px 8px;justify-items:center;align-content:center;gap:5px;color:#1b6075}
+#leaf .seal:nth-child(3n+1){color:#a44d36;transform:rotate(-2deg)}
+#leaf .seal strong{font:18px Georgia}
+#leaf .seal b,.sun{font:32px Georgia}
+#bookError{padding:12px 22px;background:#ffdfd1;color:#85381a}
+#inspect,#stampToast{position:fixed;left:50%;transform:translateX(-50%);z-index:3;width:max-content;max-width:90vw;box-shadow:0 6px 30px #021b3433}
+#inspect{bottom:22%;background:#fce2ab;color:#18364a}
+#stampToast{top:20%;background:#102e46ee;color:#ffedca;border:1px solid #fff4;font:600 13px system-ui;border-radius:18px;padding:10px 18px;pointer-events:none}
+body:is(.immersive,.taking,.choosing,:has(dialog[open]),:has(#chat:not([hidden]))) :is(#inspect,#stampToast){display:none}
+@media(max-width:1150px){#passportBtn span{display:none}#passportBtn{width:41px;padding:0}}
+@media(max-width:740px){#passportBtn{height:40px}#inspect{bottom:56%}#stampToast{top:26%}}
+@media(max-width:560px){#passport .binding{padding:21px 16px 0}#passport .binding small{font-size:9px}#passport h2{font-size:30px}#leaf{padding:18px}#passport #online{display:none}}
+@media(max-width:415px){header small{display:none}header{font-size:19px}#passportBtn,#info,#sound,#mapBtn{width:36px;height:36px}}

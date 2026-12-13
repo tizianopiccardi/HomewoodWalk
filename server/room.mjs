@@ -15,9 +15,9 @@ const music={src:'/assets/jay-blue.mp3',durationMs:386670.295}
 const hasTrack=['public','dist'].some(dir=>existsSync(new URL('../'+dir+music.src,import.meta.url)))
 const epoch=-(performance.timeOrigin%music.durationMs)
 const playhead=now=>(now-epoch)%music.durationMs
-// A single transient room. No session database, client-supplied IDs or
+// A single transient room. No client-supplied IDs or
 // per-visitor simulation loops. Only players who have sent a pose count.
-export function attachRoom(server,activity){
+export function attachRoom(server,activity,walk){
  const sockets=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false})
  const players=new Map(),pending=new Set()
  let seed,serial=0,style=randomInt(65536)
@@ -49,6 +49,8 @@ export function attachRoom(server,activity){
   if(p.mob===mob&&(mob!==undefined||p.clip===clip))return
   if(p.clip>=0)activity?.record('stop')
   if(clip>=0)activity?.record('dances')
+  walk?.action(p,clip<0?'dance_stopped':mob===undefined?'dance_started':'mob_joined',null,{clip})
+  if(p.mob!==undefined&&mob===undefined)walk?.action(p,'mob_left')
   p.moves=mob===undefined?undefined:social.routine()
   if(p.moves){
    clip=p.moves[mobMove(at-mob)]
@@ -58,7 +60,7 @@ export function attachRoom(server,activity){
   p.clip=clip;p.since=at;p.mob=mob
   announce(danceEvent(p),except)
  }
- const social=socialRoom(players,send,announce,(p,at)=>dance(p,-1,at))
+ const social=socialRoom(players,send,announce,(p,at)=>dance(p,-1,at),walk)
  const distant=new Set()
  let cycle=0
  function flush(){
@@ -114,10 +116,10 @@ export function attachRoom(server,activity){
    socket.end('HTTP/1.1 '+(same?'503 Service Unavailable':'403 Forbidden')+'\r\nConnection: close\r\n\r\n')
    return
   }
-  sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws))
+  sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,walk?.digest(req)))
  }
  server.on('upgrade',upgrade)
- sockets.on('connection',ws=>{
+ sockets.on('connection',(ws,key)=>{
   ws.alive=true
   ws.on('pong',()=>{ws.alive=true})
   ws.on('error',()=>ws.terminate())
@@ -137,6 +139,7 @@ export function attachRoom(server,activity){
    if(!binary&&p){
     let event
     try{event=JSON.parse(buf.toString())}catch{return reject()}
+    if(event?.type==='signal'){walk?.signal(p,event);return}
     if(event?.type==='musicSync'){
      if(!Number.isSafeInteger(event.seq))return reject()
      // A visitor can request a time sample, never set playback for others.
@@ -159,6 +162,7 @@ export function attachRoom(server,activity){
     if(event?.type==='cheer'){
      if(now-epoch-p.cheered<cheerDuration)return
      p.cheered=now-epoch
+     walk?.action(p,'cheer')
      activity?.record('cheers')
      announce({type:'cheer',id:p.id,at:p.cheered},p)
      return
@@ -166,6 +170,7 @@ export function attachRoom(server,activity){
     if(event?.type==='firework'){
      if(now-p.lastSpark<fireworkCooldown)return
      p.lastSpark=now
+     walk?.action(p,'firework')
      activity?.record('fireworks')
      const shot=JSON.stringify(firework(p,randomInt(65536),now-epoch))
      for(const {ws,pose} of players.values()){
@@ -178,6 +183,8 @@ export function attachRoom(server,activity){
     p.lastToss=now
     activity?.record('confetti')
     const result=toss(p,players.values())
+    walk?.action(p,'confetti_thrown')
+    if(result.target)walk?.action(p,'confetti_hit',players.get(result.target))
     if(result.target)social.hit(p,result.target,now-epoch)
     const shot=JSON.stringify({...result,seed:randomInt(65536)})
     for(const {ws,pose} of players.values()){
@@ -207,19 +214,22 @@ export function attachRoom(server,activity){
      self:describe(p),peers:Array.from(players.values(),describe),actions}))
     if(players.size)send(ws,snapshot(players))
     players.set(p.id,p)
+    walk?.join(p,key)
     activity?.record('sessions')
     announce({type:'join',player:describe(p)},p)
    }
-   if((pose.flags&jumpFlag)&&!(p.pose.flags&jumpFlag))activity?.record('jumps')
+   if((pose.flags&jumpFlag)&&!(p.pose.flags&jumpFlag)){activity?.record('jumps');walk?.action(p,'jump')}
    pose.flags|=p.pose.flags&warpFlag
    activity?.locate(p,pose)
    p.pose=pose
+   walk?.update(p)
    pending.add(p)
   })
   ws.on('close',()=>{
    clearTimeout(deadline)
    if(!p)return
    pending.delete(p);distant.delete(p)
+   walk?.leave(p)
    players.delete(p.id);social.leave(p)
    if(p.clip>=0)activity?.record('stop')
    activity?.locate(p,null)

@@ -4,13 +4,13 @@
 
 Homewood on Foot is a multiplayer 3D walk through the Johns Hopkins University Homewood campus in Baltimore. Open it in a browser, pick a display name and join the walk. You can cross the quads, follow the paths through the Breezeway, meet other visitors and find the dancing Blue Jays.
 
-This guide covers the **December 13, 2026 snapshot** (deployment `6ca294bb6fdd`). It includes 74 building footprints, terrain, outdoor stairs and ramps, four lighting presets, spatial audio and a shared multiplayer room. The model combines surveys and photographs from different dates. Some entrances, slopes, railings and collisions are approximate. Use the [university accessibility map](https://www.jhu.edu/assets/uploads/2022/08/JHU-Accessibility-Map.pdf) for route planning.
+This guide covers the **December 13, 2026 passport release**. It includes 74 building footprints, terrain, outdoor stairs and ramps, four lighting presets, spatial audio and a shared multiplayer room. The model combines surveys and photographs from different dates. Some entrances, slopes, railings and collisions are approximate. Use the [university accessibility map](https://www.jhu.edu/assets/uploads/2022/08/JHU-Accessibility-Map.pdf) for route planning.
 
 **Public checkout.** Birdsong and sound effects are included. The copyrighted music, its mobile segments, original reference imagery and Blender project files stay outside Git. The walk runs without the song. Some asset rebuilds and photo comparisons require those separate inputs. Never put keys, analytics or visitor feedback in the repository or web root.
 
 ## Run locally
 
-Use Node.js 22.12 or newer, npm and a browser with WebGL 2. From the project root, run the following commands.
+Use Node.js 24.24 or newer, npm and a browser with WebGL 2. From the project root, run the following commands.
 
 ```sh
 npm ci
@@ -26,13 +26,28 @@ npm run build
 npm start
 ```
 
-Visit [localhost on port 4198](http://127.0.0.1:4198/). The Node server serves `dist/` and the WebSocket endpoint at `/live`. Set `HOST` and `PORT` to change its listening address. For hosting, forward WebSocket upgrades and keep one Node process per shared room. The room lives in memory and resets when the process restarts. [The deployment directory](deploy/) contains the packaging script, service unit and web server configuration.
+Visit [localhost on port 4198](http://127.0.0.1:4198/). The Node server serves `dist/` and the WebSocket endpoint at `/live`. Set `HOST` and `PORT` to change its listening address. For hosting, forward WebSocket upgrades and keep one Node process per shared room. The live room resets when the process restarts. Passport data lives in memory by default. For a persistent local room with passkeys, set up a private directory outside the project and start the built server as follows.
+
+```sh
+mkdir -p -m 700 "$HOME/.homewood"
+HOMEWOOD_STATS_DIR="$HOME/.homewood" HOMEWOOD_ORIGIN=http://localhost:4198 npm start
+```
+
+Open [localhost](http://localhost:4198/) using the exact host and port configured. The 127.0.0.1 URL supports guests. Use localhost or HTTPS for passkeys. Avoid mixing origins or sharing one production process with a development server.
+
+[The deployment directory](deploy/) contains the packaging script, service unit and web server configuration.
 
 ### Hosting safely
 
 Use the built site in production. Keep the Node listener on loopback and serve only `dist/` as static content. The [Nginx example](deploy/homewood-locations.conf) expects Cloudflare in front of homewoodwalk.com. Adapt the hostname, WebSocket origin, TLS settings and trusted proxy ranges for your own host. Configure HTTPS all the way to the origin and keep the development server private.
 
 The dashboard and feedback endpoint stay disabled without an admin credential. The [systemd service](deploy/homewood.service) expects the credential outside the checkout at `/etc/homewood/admin.json`. The [credential generator](deploy/admin-key.mjs) reads a password from standard input. Protect its output like a password. Keep the service state directory private, including its inbox key, feedback and activity data.
+
+The [HTTP configuration](deploy/homewood-http.conf) includes both [the Cloudflare access checks](deploy/homewood-edge.conf) and [application routes](deploy/homewood-locations.conf). Install both snippets under /etc/nginx/snippets. Update the trusted networks against [Cloudflare’s published ranges](https://www.cloudflare.com/ips/). Provision a certificate for both proxied names before enabling the HTTPS listener. Keep the ACME webroot at /var/www/homewood-acme, enable automatic renewal and reload Nginx after certificate changes. The example redirects www and HTTP to the canonical HTTPS origin. Use Full (strict) in Cloudflare.
+
+Email sign-in is optional. Set `HOMEWOOD_MAIL=1` only with a loopback SMTP service on port 25 configured to send and DKIM-sign mail for mail.homewoodwalk.com. Set the sender in [passport-mail.mjs](server/passport-mail.mjs) for other installations. Configure matching forward and reverse DNS, SPF, DKIM and DMARC. Keep private keys on the mail host. Inbound mail routing at the root domain is independent. The game database stores a keyed digest of a normalized email address. The mail system necessarily processes recipients and may log them. Codes last ten minutes, work in the requesting browser only, and allow five attempts.
+
+Build releases from a clean public checkout using `npm ci`, `npm run build` and `sh deploy/package.sh release`. The packaging script rejects local music. Keep runtime data outside release directories. Back up the private SQLite database using SQLite’s backup API, or stop the service before copying the database and its WAL. Set `HOMEWOOD_VERSION` to identify the release in event data.
 
 ## Explore and play
 
@@ -44,12 +59,28 @@ On a phone, use the left stick to walk, drag to look around and tap the action i
 | Click or drag, Esc | Look around, release the pointer |
 | M | Open the map and search for a building or Jay |
 | L, F, H | Cycle lighting, toggle cinematic effects where supported, hide or show controls |
+| R, E | Open the passport, interact with a nearby find or deliver a postcard |
 | T, Y | Chat nearby or globally. Enter sends and Esc closes |
 | B, V, J | Start or stop dancing, cheer, join or leave a flash mob |
 | P | Open the group selfie camera. Drag to frame, then press Enter for a three-second timer |
 | C, G | Throw confetti at a visitor within 12 m, launch fireworks |
 
 Nearby chat reaches people within 18 m. Your message appears at the top of your screen and above your avatar for eight seconds. Global messages appear on the left and fade after nine seconds, disappearing at twelve. The map has separate controls for each channel. Flash mobs run for one minute every ten minutes. The first confetti hit starts a one-minute scoring round.
+
+### The campus passport
+
+Join with a random name or choose your own. Guest progress follows a browser cookie for up to 90 days. Choose **Create account** on entry or in **Passport → Profile** at any point to keep your progress under a passkey or an email sign-in. Sign in with the same method on another device. You can merge guest stamps, notes and postcards during sign-in. A display name alone does not recover an account.
+
+* **Today** gives you a clue for the Golden Jay, which moves at midnight in Baltimore. Walk up and tap the prompt for a numbered discovery. Visit buildings and join social activities to fill **Stamps**.
+* **Notes** stay for two days. Hearts can extend them to seven days. Each guest can have three active notes. Save, reply, remove your own posts, or report and block an author. The **Journal** shows updates and keeps archived posts for another 90 days.
+* **Postcards** move with players. Add a line and deliver yours at least 15 metres away. A card returns after 15 minutes or when the last connected carrier leaves. Cards retire after 40 stops or 14 inactive days. The room allows up to 16 active cards.
+* [exploration.mjs](server/exploration.mjs) uses the shared map destinations in [places.js](src/places.js). Edit the clues and rotation there. [journal.mjs](server/journal.mjs) defines posting limits. [finds.js](src/finds.js) merges up to 12 notes, four postcards and one Jay into one nearby mesh. Use [passport.js](src/passport.js) and [passport.css](src/passport.css) to change the journal interface.
+
+### Private activity and moderation
+
+The live dashboard counts sessions, actions and aggregate dwell time. **Profile → Privacy & research** separately enables a 90-day event history with random participant and session IDs. It covers visits, movement sampled on a 3 m grid, nearby encounters between participants, feature use, registration and discoveries. Chat and post text, names, email addresses, passkeys and photographs stay out of this event stream. Visitors can withdraw to erase linked events on the server, download their profile and recent activity, or delete their data. Private exports need separate access controls and deletion procedures. Browser signals and positions are client-reported, and events may be lost if the queue fills or the service is interrupted.
+
+Sign in at `/admin` and choose **Load report** for opt-in participation, return counts, event totals and moderation. The interactive report samples the latest 20,000 retained events. Returns use complete UTC days after first observed activity in the sample. Moderators can hide reported content or dismiss reports regardless of research consent. **Export events** downloads retained events in JSON Lines format. Each row contains a sequence number, Unix time in milliseconds, actor, session, event type, optional object and peer IDs, game coordinates, visitor counts, variant, registration status, release and optional details. Use `python3 scripts/passport-export.py /private/path/events.jsonl` for CSV or add `--parquet` with PyArrow installed. The optional early hint comparison is off by default. Set `HOMEWOOD_HINT_TRIAL=1` for a random assignment on new guest creation.
 
 ## Where the files come from
 
@@ -73,7 +104,7 @@ Start with [src/main.js](src/main.js) for input, camera movement and the render 
 
 ### Add a map destination
 
-Each row in the `places` array in [src/walk.js](src/walk.js) contains a name, X, Z, yaw and optional pitch. For example, the existing Gilman Hall entry is
+Each row in the `places` array in [src/places.js](src/places.js) contains a name, X, Z, yaw and optional pitch. For example, the existing Gilman Hall entry is
 
 ```js
 ['Gilman Hall', 22.4, 72.61, 1.52, 0.419]
@@ -110,3 +141,6 @@ FRAMES=65 SHOTS=none node scripts/frame-check.mjs
 ```
 
 The last two commands check for gaps in the ground and measure draw calls across six walks. See the [snapshot measurements](references/exterior/draw-calls.json) for comparison. After `npm run build`, run `node scripts/chat-check.mjs` and `node scripts/social-check.mjs` to exercise multiplayer in isolated local rooms.
+
+
+For the passport checks, use an isolated test database and the localhost origin above. Run `node scripts/passport-check.mjs` in a second terminal while that server is running. Run `node scripts/passport-mail-check.mjs` to exercise a simulated inbox, and `node scripts/admin-check.mjs` to test the private dashboard. The browser checks require Chrome. With the Vite server on port 5187, run `FINDS=1 SHOTS=none node scripts/frame-check.mjs` to measure a full set of nearby finds.

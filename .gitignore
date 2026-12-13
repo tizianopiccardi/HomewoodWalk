@@ -42,3 +42,7 @@ activity.json*
 credentials/
 secrets/
 state/
+/Homewood-mail-DNS.txt
+*.parquet
+homewood-events*.csv
+homewood-passport*.json

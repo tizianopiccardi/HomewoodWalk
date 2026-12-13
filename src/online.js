@@ -13,7 +13,7 @@ const random=a=>a[crypto.getRandomValues(new Uint32Array(1))[0]%a.length]
 const defaultName=()=>random(['Cedar','Amber','Silver','Indigo','Cobalt','Sunny','Golden','Quiet','Scarlet','Maple'])+
  ' '+random(['Jay','Finch','Sparrow','Robin','Raven','Wren','Heron','Hawk','Cardinal','Falcon'])+' '+random('123456789')
 const $=id=>document.getElementById(id)
-export function playerName(){
+export function playerName(pass){
  const form=$('join'),field=$('playerName')
  const shuffle=()=>{field.value=defaultName();field.select()}
  field.value=defaultName()
@@ -26,11 +26,11 @@ export function playerName(){
    field.blur()
    $('welcome').hidden=true
    document.body.classList.remove('choosing')
-   resolve(name)
+   pass.join(name).finally(()=>resolve(name))
   }
  })
 }
-export function connect(scene,name,spawn,arrange,camera,reduced,station,sound,social){
+export function connect(scene,name,spawn,arrange,camera,reduced,station,sound,social,pass){
  const shadows=visitorShadows(scene),coats=confettiCoats(scene)
  const dots=playerDots($('dots')),party=confetti(scene,reduced),volume=new Frustum(),projection=new Matrix4()
  const hull=new Sphere(new Vector3(),1.46),point=new Vector3()
@@ -133,6 +133,7 @@ export function connect(scene,name,spawn,arrange,camera,reduced,station,sound,so
   ws.onmessage=({data})=>{
    if(typeof data==='string'){
     const msg=JSON.parse(data)
+    if(msg.type==='passport'){pass.receive(msg,broadcast);return}
     if(msg.type==='welcome'){
      ;[id,name,style]=msg.self
      const now=performance.now()
@@ -187,6 +188,7 @@ export function connect(scene,name,spawn,arrange,camera,reduced,station,sound,so
    }
   }
   ws.onclose=()=>{
+   pass.disconnect()
    clearTimeout(timer)
    document.removeEventListener('visibilitychange',sample)
    social.reset()
