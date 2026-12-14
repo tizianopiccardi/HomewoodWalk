@@ -4,7 +4,6 @@ import {portrait} from './portrait.js'
 import {opaqueDistance} from './mist.js'
 import {instanceBatches} from './instances.js'
 import {placesFloor} from './entrance-sites.js'
-import {boundaryFog} from './boundary.js'
 import {setupInfo,visitorCount} from './feedback.js'
 import {playerName,connect} from './online.js'
 import {orbit} from './orbit.js'
@@ -18,6 +17,7 @@ import {prepareCourt,courtFloor} from './science-court.js'
 import {northFloor} from './north-walk.js'
 import {crossings} from './crossings.js'
 import {inRing,terrainSurface} from './geo.js'
+import {prepareCenter} from './bloomberg-site.js'
 import {agoraApproach} from './agora.js'
 import {passage,tunnelFloor,arcadeHeight} from './tunnel.js'
 import {quadHeight,quadPoint} from './breezeway.js'
@@ -138,7 +138,6 @@ function labels(){
 }
 let dirtyShadows=true
 function render(){
- scene.fog.density=boundaryFog(border,x,z,skies[selector.selectedIndex]?.density??.0061)
  drawMini(x,z,yaw)
  if(!orbitCamera&&!studio?.open)camera.rotation.set(pitch,yaw,0,'YXZ')
  camera.updateMatrixWorld();updateBeds(camera);updateGrass(camera)
@@ -157,6 +156,7 @@ data.trees=data.trees.filter(([x,z])=>!inRing(x,z,data.field))
 agoraApproach(data)
 prepareCourt(data);approach(data)
 entryPaths(data)
+prepareCenter(data)
 const model=fetch('/assets/formal-bench.bin').then(r=>r.arrayBuffer())
 camera.fov=compact?71:69;camera.updateProjectionMatrix()
 const bridges=data.bridges=crossings(data.paths,terrainSurface(grid,data).y)
@@ -178,7 +178,7 @@ selector.onchange=()=>{selector.blur();changeLight()}
 const initialLight=['morning','daylight','golden','dusk'].indexOf(params.get('light'))
 if(initialLight>=0)selector.selectedIndex=initialLight
 const skiesReady=changeLight()
-const {surface,updateTrees,updateBeds,cover}=buildWorld(scene,data,grid,instances)
+const {surface,updateTrees,updateBeds,cover}=buildWorld(scene,data,grid,instances,border)
 data.wallCaps.prepare(surface)
 furniture(scene,surface,data,await model,instances)
 const updateGrass=turf(scene,cover,surface)

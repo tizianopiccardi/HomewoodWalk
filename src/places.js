@@ -16,7 +16,7 @@ export const inFront=(b,x,z)=>(x-b.x)*Math.sin(b.yaw)+(z-b.z)*Math.cos(b.yaw)>0
 export const boardSize=12,personalPins=2
 export const places=[
  ['Keyser Quad',45,72,1.52],['Gilman Hall',22.4,72.61,1.52,.419],['The Beach',228,77,1.44],
- ['Homewood Museum',213.01,15.77,.647,.1],['Bloomberg Student Center',195.71,257.29,-.62],
+ ['Homewood Museum',213.01,15.77,.647,.1],['Bloomberg Student Center',175.29,222.78,-1.13,.095],
  ['Wyman Quad',77,247,3.1],['Shriver Hall',77.55,297,3.092,.193],
  ['Decker Quad',-29.42,364,3.192],['Mason Hall',-26,380,3.189,.171],
  ['Hodson Hall',-66,226,1.65],['Freshman Quad',169,-135,.3],

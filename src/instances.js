@@ -30,10 +30,10 @@ export function instanceBatches(scene,lighting,multiDraw=false){
   const tinted=!!records[0].tint
   if(!levels[0].boundingSphere)levels[0].computeBoundingSphere()
   const bounds=levels[0].boundingSphere
-  const objects=records.map(({matrix,tint})=>{
+  const objects=records.map(({matrix,tint,minLevel=0})=>{
    const sphere=bounds.clone().applyMatrix4(matrix)
    sphere.radius+=padding
-   return {matrix,tint,sphere}
+   return {matrix,tint,sphere,minLevel}
   })
   const thresholds=limits.map(d=>d*d)
   function pass(light){
@@ -101,7 +101,7 @@ export function instanceBatches(scene,lighting,multiDraw=false){
     const d2=(matrix.elements[12]-x)**2+(matrix.elements[14]-z)**2
     // The height fog reaches full opacity at 355 m.
     if(d2>(opaqueDistance+sphere.radius)**2||!frustum.intersectsSphere(sphere))continue
-    let k=0
+    let k=object.minLevel
     while(k<thresholds.length&&d2>=thresholds[k])k++
     const batch=batches[k]
     if(!batch)continue

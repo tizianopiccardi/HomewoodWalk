@@ -1,3 +1,4 @@
+import {centerGrade,streetGrade,plazaGrade} from './bloomberg-site.js'
 import {babbGrade} from './babb.js'
 import {rec,cafe,rampLevel,latrobe,foot,turn} from './entrance-sites.js'
 import {brodyGrade,dockGrade} from './service-courts.js'
@@ -51,7 +52,7 @@ function muddGrade(x,z,raw){
 }
 export function campusTerrain(grid,data,spans=data.steps?.spans||[]){
  const ground=terrainSurface(underStairs(grid,terrainSurface(grid,data)),data)
- return refineTerrain(ground,gradePatches(ground,spans))
+ return refineTerrain(ground,gradePatches(ground,spans,data.center))
 }
 
 // One profile for the stone treads, terrain cut-outs, grass mask and camera.
@@ -78,7 +79,7 @@ export function gilmanBlock(x,z){
 
 // Merge overlapping refinements on whole DEM cells. Otherwise two nearby
 // stair flights would each draw a different surface in the shared cells.
-function gradePatches(grid,spans){
+function gradePatches(grid,spans,center){
  const boxes=[]
  function insert(left,top,right,bottom,fn){
   const {left:x,top:z,dx,dz}=grid
@@ -92,6 +93,11 @@ function gradePatches(grid,spans){
    grades.push(...a.grades);boxes.splice(i,1);i=0
   }
   boxes.push({l,r,t,b,grades})
+ }
+ if(center){
+  insert(168,171,211,221.9,centerGrade)
+  insert(269,190,295,221,streetGrade)
+  insert(246,215,290,250,plazaGrade)
  }
  insert(138,-256,208,-223,babbGrade)
  insert(118,91,172,163,brodyGrade)

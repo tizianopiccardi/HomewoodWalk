@@ -6,12 +6,12 @@ import {masonryKit} from './site-masonry.js'
 
 // Positive v is downhill. Model, camera, collision and earthwork share
 // the same plan. Padding beyond the first and last nosings is graded too.
-export function siteSteps(paths){
+export function siteSteps(paths,profiles={}){
  const spans=[],bins=new Map()
  const cell=v=>Math.floor(v/16)
  for(const [line,width,,id] of paths){
   const maryland=id===marylandSteps,library=id===librarySteps
-  const profile=maryland?marylandProfile:plan[id]
+  const profile=maryland?marylandProfile:profiles[id]??plan[id]
   if(!profile)continue
   const [n,a,b,rail,brick]=profile,[[x,z],[X,Z]]=a>b?line:[line[1],line[0]]
   const top=Math.max(a,b),bottom=Math.min(a,b)
@@ -24,7 +24,8 @@ export function siteSteps(paths){
   const local=(X,Z)=>[c*(X-x)-s*(Z-z),s*(X-x)+c*(Z-z)-inset]
   const cut=convexCut([point(-half,-apron),point(half,-apron),point(half,length),point(-half,length)])
   const level=i=>top-rise*Math.min(n-1,Math.max(0,i))
-  const f={id,apron,point,local,cut,level,length,n,rail,brick,half,pitch,top,bottom,rise}
+  const rails=id==='bloomberg-charles-steps'?[-4.7,-1.63,1.63,4.7]:rail?[.105-half,half-.105]:[]
+  const f={id,rails,apron,point,local,cut,level,length,n,rail,brick,half,pitch,top,bottom,rise}
   spans.push(f)
   const [l,t,r,h]=cut.bounds
   for(let i=cell(l-.4);i<=cell(r+.4);i++)for(let j=cell(t-.4);j<=cell(h+.4);j++){
@@ -38,7 +39,7 @@ export function siteSteps(paths){
   if(list)for(const f of list){
    const [u,v]=f.local(x,z)
    if(wall){
-    if(f.rail&&v>-.13&&v<f.length+.13&&Math.abs(Math.abs(u)-f.half+.105)<.22)return true
+    if(f.rail&&v>-.13&&v<f.length+.13&&f.rails.some(x=>Math.abs(u-x)<.22))return true
    }else if(v>=-f.apron&&v<f.length&&Math.abs(u)<=f.half)return f.level(Math.floor(v/f.pitch+1e-7))
   }
   return wall?false:-Infinity
@@ -48,7 +49,7 @@ export function siteSteps(paths){
 
 export function drawSteps(B,f){
  const {block,rod}=masonryKit(B,f.point)
- const {n,level,half:w,pitch:p,rail,length,brick,rise}=f
+ const {n,level,half:w,pitch:p,rails,length,brick,rise}=f
  if(f.apron){
   const maryland=f.id===marylandSteps
   const y=level(0)
@@ -69,7 +70,7 @@ export function drawSteps(B,f){
   }
  }
  const recSide=f.id==='w993649222'||f.id==='w993649223'
- const metal=recSide?paint('#cccfce'):undefined
+ const metal=recSide||f.id==='bloomberg-charles-steps'||f.id==='w1436590696'?paint('#cccfce'):undefined
  const shade=paint('#b4aea4'),stone=paint('#e3ded3'),lip=paint('#f0eada')
  for(let i=0;i<n;i++){
   const a=p*i,b=p*(i+1),y=level(i)
@@ -80,8 +81,8 @@ export function drawSteps(B,f){
   block(-w,w,a,b,y-1.4,y-.054,brick&&f.id!==librarySteps?'brick':'plinth',brick&&f.id!==librarySteps?undefined:shade)
   block(-w,w,a,b+.013,y-.054,y,'plinth',i%3?stone:lip)
  }
- if(rail)for(const side of [-1,1]){
-  const x=side*(w-.105),m=Math.ceil(length/1.48)
+ for(const x of rails){
+  const m=Math.ceil(length/1.48)
   const post=t=>[x,t*length,level(0)+.92-(n-1)*rise*t]
   rod(post(0),post(1),.026,metal)
   for(let j=0;j<=m;j++){

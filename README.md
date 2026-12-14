@@ -4,7 +4,7 @@
 
 Homewood on Foot is a multiplayer 3D walk through the Johns Hopkins University Homewood campus in Baltimore. Open it in a browser, pick a display name and join the walk. You can cross the quads, follow the paths through the Breezeway, meet other visitors and find the dancing Blue Jays.
 
-This guide covers the **December 13, 2026 passport release**. It includes 74 building footprints, terrain, outdoor stairs and ramps, four lighting presets, spatial audio and a shared multiplayer room. The model combines surveys and photographs from different dates. Some entrances, slopes, railings and collisions are approximate. Use the [university accessibility map](https://www.jhu.edu/assets/uploads/2022/08/JHU-Accessibility-Map.pdf) for route planning.
+This guide covers the **December 14, 2026 campus update**. It includes 74 building footprints, terrain, outdoor stairs and ramps, four lighting presets, spatial audio and a shared multiplayer room. The model combines surveys and photographs from different dates. Some entrances, slopes, railings and collisions are approximate. Use the [university accessibility map](https://www.jhu.edu/assets/uploads/2022/08/JHU-Accessibility-Map.pdf) for route planning.
 
 **Public checkout.** Birdsong and sound effects are included. The copyrighted music, its mobile segments, original reference imagery and Blender project files stay outside Git. The walk runs without the song. Some asset rebuilds and photo comparisons require those separate inputs. Never put keys, analytics or visitor feedback in the repository or web root.
 
@@ -118,6 +118,8 @@ Coordinates are local metres, with X increasing east and Z increasing south. Ang
 ### Change a building, stair or ramp
 
 Find the building’s map ID in `public/data/campus.json`. Follow it into [src/buildings.js](src/buildings.js) for the walls, roof and any custom model. For example, the low section of [Jenkins–Mergenthaler](http://127.0.0.1:5187/?walk=jenkins) uses the full footprint of `w965755599` except for the separately modeled dock. Only the upper wing is U-shaped.
+
+For the [Bloomberg Student Center](http://127.0.0.1:5187/?walk=bloomberg-student-center), edit the [roof rectangles, approach paths and grades](src/bloomberg-site.js) in the building’s local coordinate system. The same roof edges define the exterior walls, map outline and collision boundary. The [model](src/bloomberg.js) and [glass shader](src/bloomberg-glass.js) use the supplied photographs and diagrams as visual references. The interiors are simulated. [Boundary fading](src/boundary.js) is baked into ground vertices outside the walking area so turning back toward campus leaves the view clear.
 
 For a walkable feature, update the visible mesh, walking height and collision boundary together. For example, the [Latrobe ramp mesh](src/latrobe.js) uses the same [site coordinates and height calculations](src/entrance-sites.js) as the walking surface. See the [Breezeway](src/breezeway.js) for a split staircase. Check the ground joins from both directions and compare against dated photographs. Preserve newer features when older imagery predates them, as with the Bloomberg Student Center.
 

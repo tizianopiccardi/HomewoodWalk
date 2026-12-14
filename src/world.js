@@ -23,7 +23,7 @@ import { buildGroundSurfaces } from './ground-surfaces.js';
 import { groundAxes } from './terrain-drape.js';
 import { buildGarages, garageCut } from './garage.js';
 
-export function buildWorld(scene, data, grid, instances) {
+export function buildWorld(scene, data, grid, instances, border) {
   const terrain = campusTerrain(grid,data);
   const {y:surface} = terrain;
   const axes = groundAxes(terrain,data.bounds);
@@ -55,7 +55,7 @@ export function buildWorld(scene, data, grid, instances) {
   const cover=groundCover(data,groundFeatures.meshes)
   const plants=foundationPlants(data)
   const updateDrifts=drifts(scene,plants,surface)
-  landscape(groundMesh,groundFeatures,cover)
+  landscape(groundMesh,groundFeatures,cover,border)
   terrainTiles(scene,groundMesh,instances)
   grove(scene,data,surface,instances)
   const beds=garden(scene,data,surface,instances),updateTrees=updateDrifts

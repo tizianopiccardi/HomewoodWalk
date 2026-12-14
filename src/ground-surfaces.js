@@ -107,6 +107,10 @@ export function buildGroundSurfaces(data, terrain, axes, cut, instances) {
 
   const deckAxis=new THREE.Color(.9986,-.0528,0)
   data.land.forEach(([outer,holes,kind,id,name],index)=>{
+    if(kind==='running'||kind==='sidewalk'){
+      polygon(drape,outer,holes,kind==='running'?deckAxis:palette.sidewalk,.237,register(id,kind,name))
+      return
+    }
     if(id==='w194169488'||id==='w1058578056'||id==='ames-patio'){
       polygon(drape,outer,holes,deckAxis,.228,register(id,'running',name))
       return
@@ -120,6 +124,10 @@ export function buildGroundSurfaces(data, terrain, axes, cut, instances) {
   data.paths.forEach(([line,width,kind,id,name])=>{
     if(kind==='brick'||bridgeIds.has(id))return
     const feature = register(id,kind,name);
+    if(kind==='running'){
+      strip(drape,line,width,deckAxis,.22,feature)
+      return
+    }
     if(id==='w455637554'){
       const edge=line.findIndex(([,z])=>z> -308)
       strip(drape,line.slice(0,edge+1),width,palette[kind],.188,feature)
@@ -134,16 +142,6 @@ export function buildGroundSurfaces(data, terrain, axes, cut, instances) {
     } else {
       const elevation = kind==='stream' ? .159 : kind==='crossing' ? .196 : .188;
       strip(drape,line,width,palette[kind],elevation,feature);
-      if (id==='bloomberg-charles-steps') {
-        const [[ax,az],[bx,bz]] = line;
-        const dx = bx-ax, dz = bz-az, length = Math.hypot(dx,dz);
-        const u = dz/length*width*.46, v = -dx/length*width*.46;
-        const tread = paint('#efdfc1');
-        for (let i=1;i<7;i++) {
-          const x = ax+dx*i/7, z = az+dz*i/7;
-          strip(drape,[[x-u,z-v],[x+u,z+v]],.13,tread,.204,feature);
-        }
-      }
     }
   });
   for(const [i,ring] of servicePaving.entries()){

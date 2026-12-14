@@ -1,5 +1,5 @@
 // Local axes are horizontal across each facade, then outward from the doors.
-function site(x,z,a,b){
+export function site(x,z,a,b){
  const d=Math.hypot(a,b),c=a/d,s=b/d
  return {
   point:(u,v)=>[x+c*u-s*v,z+s*u+c*v],

@@ -1,3 +1,5 @@
+import {bloomberg} from './bloomberg.js'
+import {centerID} from './bloomberg-site.js'
 import {chemLanding,chemDoor} from './entrance-sites.js'
 import {museum} from './museum.js'
 import {recreation,dining,amesCourt,leveringPlaza} from './student-entrances.js'
@@ -123,29 +125,6 @@ function clipToBox(polygon, left, bottom, right, top) {
     clipped = next;
   }
   return clipped.length >= 3 ? clipped : [];
-}
-
-function bloomberg(batches, outer, surface) {
-  const frame = roofFrame(outer), local = outer.map(frame.local);
-  const [u0,v0] = frame.low, [u1,v1] = frame.high;
-  const columns = [0,.17,.39,.57,.81,1], rows = [0,.21,.39,.56,.77,1];
-  const ground = Math.min(...outer.map(p=>surface(...p)));
-  const tallest = Math.max(...outer.map(p=>surface(...p)))+3.6;
-  for (let j=0;j<rows.length-1;j++) for (let i=0;i<columns.length-1;i++) {
-    const u = u0 + frame.w*columns[i], v = v0 + frame.h*rows[j];
-    const a = Math.min(u1,u0+frame.w*columns[i+1]), b = Math.min(v1,v0+frame.h*rows[j+1]);
-    const ring = clipToBox(local,u,v,a,b).map(frame.world);
-    if (ring.length < 3) continue;
-    const [x,z] = average(ring);
-    const step = Math.round(((x-194)*.092+(z-195)*.026-.65*jitter(i,j))/1.52) * 1.52;
-    const top = Math.max(tallest - step, surface(x,z)+4.3);
-    ringWall(batches.glass,ring,ground-.5,top-.55,paint('#cfbfa7'),'glass');
-    const cap = clipToBox(local,u-.26,v-.26,a+.26,b+.26).map(frame.world);
-    ringWall(batches.solid,cap,top-.55,top,paint('#e1cdb2'),'solid');
-    drawRoof(batches,cap,[],top,['flat','flat',0,null,'white']);
-    const panels = clipToBox(local,u+1.1,v+1.1,a-1.1,b-1.1).map(frame.world);
-    if (panels.length > 2) drawRoof(batches,panels,[],top+.08,['flat','solar']);
-  }
 }
 
 function canopy(batches,record,surface) {
@@ -293,8 +272,8 @@ export function createBuildings(data, terrain, scene,tiles,multiDraw=false) {
     const top = id==='w180508460'?surface(-27.24,407.48)+9.1:topOverride ?? eaves[id] ?? Math.max(averageGround+nominal,Math.max(...ground)+1);
     const height = Math.max(1,top-averageGround);
     if(agoraIDs.has(id))return agora(batches,outer,top,surface,drawRoof,id)
-    if (id === 'w1423472449') {
-      bloomberg(batches,outer,surface);
+    if (id === centerID) {
+      bloomberg(batches,surface,drawRoof);
       return;
     }
     const kind = name === 'Brody Learning Commons' ? 'glass' : wallColors[sourceMaterial] ? sourceMaterial : 'stone';

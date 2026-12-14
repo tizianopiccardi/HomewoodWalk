@@ -1,3 +1,4 @@
+import {boundaryFade} from './boundary.js'
 import {crownLevels,ranges} from './crown.js'
 import {pavers} from './paving.js'
 import {springGrove} from './spring.js'
@@ -26,18 +27,19 @@ export function texture(name){
  map.anisotropy=8
  return map
 }
-export function landscape(ground,tiles,coverage){
+export function landscape(ground,tiles,coverage,border){
+ const fade=boundaryFade(border)
  const names=['lawn','herringbone_pavement','concrete_tiles','asphalt_02']
  // World-space shading shared across draped strips and the terrain underneath.
  const ao=new T.TextureLoader().load('/assets/contact.webp')
  ao.flipY=false
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86})
  mat.onBeforeCompile=s=>{
-  s.vertexShader='attribute float surfaceType; varying float kind; varying vec2 coord;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=surfaceType;coord=position.xz;')
+  s.vertexShader='attribute float surfaceType,edgeFade; varying float kind,offCampus; varying vec2 coord;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=surfaceType;offCampus=edgeFade;coord=position.xz;')
   const maps=[...names.map(texture),ao,...names.map(normalTexture),variation(),texture('white_plaster_02'),texture('wood_chips'),normalTexture('wood_chips'),coverage.texture]
   s.uniforms.coverOrigin={value:coverage.origin}
   maps.forEach((value,i)=>s.uniforms['tex'+i]={value})
-  s.fragmentShader='varying float kind; varying vec2 coord; uniform sampler2D tex0,tex1,tex2,tex3,tex4,tex5,tex6,tex7,tex8,tex9,tex10,tex11,tex12,tex13;uniform vec2 coverOrigin;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+  s.fragmentShader='varying float kind,offCampus; varying vec2 coord; uniform sampler2D tex0,tex1,tex2,tex3,tex4,tex5,tex6,tex7,tex8,tex9,tex10,tex11,tex12,tex13;uniform vec2 coverOrigin;\n'+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    vec2 uvGround=mat2(.99875,.05,-.05,.99875)*coord;
    float surfaceRoughness=.91;
@@ -129,6 +131,11 @@ export function landscape(ground,tiles,coverage){
    diffuseColor.rgb*=kind<.5?contact:mix(1.,contact,.58);
   `).replace('#include <roughnessmap_fragment>','float roughnessFactor=surfaceRoughness;').replace('#include <normal_fragment_maps>',`
     normal=normalize(normal+mat3(viewMatrix)*vec3(surfaceN.x,0.,surfaceN.y)*.81);
+  `).replace('#include <fog_fragment>',`
+   #include <fog_fragment>
+   #ifdef USE_FOG
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,offCampus);
+   #endif
   `)
  }
  for(const mesh of [ground,...tiles.meshes]){
@@ -139,6 +146,9 @@ export function landscape(ground,tiles,coverage){
    const type=k==='walkDeck'?11:k==='roadDeck'?12:k==='water'||k==='stream'?10:k==='running'?9:k==='course'?8:k==='edging'?6:k==='pitch'?5:['parking','road','service','arterial'].includes(k)?4:['wood','garden','lawn'].includes(k)?0:k==='brick'?1:['diamond','track','court'].includes(k)?3:2
    types.fill(type,3*i,3*i+3)
   })
+  const edge=new Uint8Array(n),pos=geo.attributes.position
+  for(let i=0;i<n;i++)edge[i]=Math.round(255*fade(pos.getX(i),pos.getZ(i)))
+  geo.setAttribute('edgeFade',new T.BufferAttribute(edge,1,true))
   geo.setAttribute('surfaceType',new T.BufferAttribute(types,1))
   mesh.material=mat
  }
@@ -188,17 +198,19 @@ export function grove(scene,data,surface,instances){
   // The Ames entrance frame shows tall clipped holly standing to
   // either side of the tunnel. Keep the survey roots and clear the arch.
   const holly=z>118&&z<126&&Math.abs(x)<6
-  const model=models[i%models.length],rand=jitter(x,z)
+  // The narrow young trees can use the existing reduced ash batches up close.
+  const sapling=source==='sapling'
+  const model=models[sapling?1:i%models.length],rand=jitter(x,z)
   const s=(holly?Math.min(h,7.3):h)/model.size.y
   dummy.position.set(x,surface(x,z)-.16,z);dummy.rotation.y=rand*6.28
-  const spread=s*(holly?.54:.79+.37*rand)
+  const spread=s*(sapling?.48:holly?.54:.79+.37*rand)
   dummy.scale.set(spread,s,spread);dummy.updateMatrix()
-  model.records.push({matrix:dummy.matrix.clone(),tint:new T.Color().setHSL(.187+rand*.067,.41+rand*.21,.57+rand*.24)})
+  model.records.push({matrix:dummy.matrix.clone(),minLevel:sapling?1:0,tint:new T.Color().setHSL(.187+rand*.067,.41+rand*.21,.57+rand*.24)})
  })
  springGrove(scene,spring,surface,instances.multiDraw)
  const barkTint=new T.Color('#ebdcc9')
  for(const {records,parts:[wood,leaves]} of models){
-  const trunks=records.map(({matrix})=>({matrix,tint:barkTint}))
+  const trunks=records.map(({matrix,minLevel})=>({matrix,minLevel,tint:barkTint}))
   instances.register(trunks,wood.levels,wood.material,{limits:[31,76,148]})
   instances.register(records,leaves.levels,leaves.material,{limits:ranges,padding:1.2,depth:leaves.depth})
  }

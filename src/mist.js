@@ -19,7 +19,9 @@ export function heightMist(){
    float heightSpan=clamp(mistRay.y*.074,-3.,6.);
    float integral=abs(heightSpan)<.001?1.-.5*heightSpan:(1.-exp(-heightSpan))/heightSpan;
    float layer=clamp(exp((14.-cameraPosition.y)*.074)*integral,.1,1.8);
-   float column=max(0.,pathLength-7.)*fogDensity;
+   // Keep nearby walks and facades clear in every lighting preset.
+   // This distance haze only conceals the far clipping plane.
+   float column=max(0.,pathLength-60.)*fogDensity;
    float extinction=column*(.14+.23*layer+column*(.82+.3*layer));
    float fogFactor=1.-exp(-extinction);
    fogFactor=mix(fogFactor,1.,smoothstep(245.,${opaqueDistance}.,pathLength));

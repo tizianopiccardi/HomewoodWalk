@@ -12,6 +12,8 @@ export function placeFurniture(data){
  data.benches.push(...mapped.benches)
  data.bins.push(...mapped.bins,...extraBins)
  data.fixtures={hydrants:mapped.hydrants,lights:[...mapped.lights,...extraLights,...(data.entranceSites?[rec.point(-1.4,8.8),rec.point(7.7,11.4),rec.point(25.45,18.45)]:[])]}
+ // The surveyed hydrant lies inside the new Charles Street stair rail.
+ if(data.center)data.fixtures.hydrants=mapped.hydrants.map(p=>p[0]===284.35?[284.35,193.45]:p)
  for(const tree of data.trees){
   const [u,v]=muddLocal(...tree)
   if(Math.hypot(tree[0]-94.22,tree[1]-213.65)<.4)tree[2]=2.6

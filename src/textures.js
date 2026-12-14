@@ -1,3 +1,4 @@
+import {centerGlass} from './bloomberg-glass.js'
 import {gradeMap,masonry} from './masonry.js'
 import {curtainWall} from './curtain.js'
 import {windowMaterial} from './windows.js'
@@ -87,5 +88,6 @@ export function buildingMaterials(terrain){
  for(const name of ['flat','solar'])
   result[name]=new THREE.MeshLambertMaterial({...shared,name,map:canvasTexture(ctx=>panelPattern(ctx,name))})
  result.glass=curtainWall()
+ result.center=centerGlass()
  return result
 }
