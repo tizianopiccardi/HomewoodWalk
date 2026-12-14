@@ -1,3 +1,5 @@
+import {prepareMarylandWalk,walkObstacle,stairID} from './maryland-walk.js'
+import {privyObstacle} from './privy.js'
 import {entranceBlock,onPortico,prepareEntrances} from './entrance-sites.js'
 import {serviceBlock} from './service-courts.js'
 import {forecourtObstacle} from './forecourts.js'
@@ -35,6 +37,8 @@ export function navigation(data,border){
   return [p,h,Math.min(...x)-1,Math.max(...x)+1,Math.min(...z)-1,Math.max(...z)+1,id]
  })
  const steps=data.steps=siteSteps(data.paths,data.center?centerFlights:undefined)
+ const court=steps.spans.find(f=>f.id===stairID)
+ if(court)prepareMarylandWalk(data,court)
  const walls=data.wallCaps=siteCollision(data.walls)
  function free(x,z,feet=-Infinity){
   // Keep the camera clear of the projecting frame, including at the loggia.
@@ -47,7 +51,8 @@ export function navigation(data,border){
   if(data.dancers?.some(p=>(x-p.x)**2+(z-p.z)**2<.63||
     (x-p.speaker.x)**2+(z-p.speaker.z)**2<.23))return false
   if(data.center&&centerObstacle(x,z))return false
-  if(forecourtObstacle(x,z)||steps.blocked(x,z)||walls(x,z,feet)||gateBlock(x,z))return false
+  if(court&&walkObstacle(court,x,z))return false
+  if(privyObstacle(x,z)||forecourtObstacle(x,z)||steps.blocked(x,z)||walls(x,z,feet)||gateBlock(x,z))return false
   if(courtObstacle(x,z)||northBlock(x,z)||quadBlock(x,z)||entryBlock(x,z)||hallObstacle(x,z)||!inRing(x,z,border))return false
   for(const pier of data.piers)if(Math.hypot(x-pier.x,z-pier.z)<pier.radius+.23)return false
   for(const [u,v,r] of data.benches||[]){

@@ -1,3 +1,4 @@
+import {stairID} from './maryland-walk.js'
 import {librarySteps,marylandSteps,marylandProfile} from './forecourts.js'
 import plan from './stair-plan.json' with {type:'json'}
 import {convexCut} from './garage.js'
@@ -19,13 +20,17 @@ export function siteSteps(paths,profiles={}){
   // The mapped upper endpoint at White Athletic Center is the facade.
   // Leave a level sill deep enough for the camera's collision radius.
   const inset=id==='w993655300'?.44:0,length=distance-inset
-  const apron=maryland?3.23:library?12.66:0,half=maryland?1.62:library?7.27:width/2,rise=(top-bottom)/n,pitch=length/n
+  const split=id===stairID,landing=split?1.28:0
+  const apron=maryland?3.23:library?12.66:0,half=maryland?1.62:library?7.27:split?1.32:width/2,rise=(top-bottom)/n,pitch=(length-landing)/n
+  // Extend the middle tread. All other flights have a uniform pitch.
+  const start=i=>i*pitch+(i>n/2?landing:0)
+  const tread=v=>Math.floor((v-Math.min(landing,Math.max(0,v-pitch*n/2)))/pitch+1e-7)
   const point=(u,v)=>[x+c*u+s*(v+inset),z-s*u+c*(v+inset)]
   const local=(X,Z)=>[c*(X-x)-s*(Z-z),s*(X-x)+c*(Z-z)-inset]
   const cut=convexCut([point(-half,-apron),point(half,-apron),point(half,length),point(-half,length)])
   const level=i=>top-rise*Math.min(n-1,Math.max(0,i))
-  const rails=id==='bloomberg-charles-steps'?[-4.7,-1.63,1.63,4.7]:rail?[.105-half,half-.105]:[]
-  const f={id,rails,apron,point,local,cut,level,length,n,rail,brick,half,pitch,top,bottom,rise}
+  const rails=split?[0]:id==='bloomberg-charles-steps'?[-4.7,-1.63,1.63,4.7]:rail?[.105-half,half-.105]:[]
+  const f={id,start,tread,rails,apron,point,local,cut,level,length,n,rail,brick,half,pitch,top,bottom,rise}
   spans.push(f)
   const [l,t,r,h]=cut.bounds
   for(let i=cell(l-.4);i<=cell(r+.4);i++)for(let j=cell(t-.4);j<=cell(h+.4);j++){
@@ -40,7 +45,7 @@ export function siteSteps(paths,profiles={}){
    const [u,v]=f.local(x,z)
    if(wall){
     if(f.rail&&v>-.13&&v<f.length+.13&&f.rails.some(x=>Math.abs(u-x)<.22))return true
-   }else if(v>=-f.apron&&v<f.length&&Math.abs(u)<=f.half)return f.level(Math.floor(v/f.pitch+1e-7))
+   }else if(v>=-f.apron&&v<f.length&&Math.abs(u)<=f.half)return f.level(f.tread(v))
   }
   return wall?false:-Infinity
  }

@@ -133,10 +133,10 @@ test('Stair plan follows the source count, grade and direction at every tread',(
   assert.equal(f.bottom,dir==='down'?b:a)
   assert.ok(f.rise>0&&f.rise<.21)
   for(let i=0;i<n;i++){
-   const t=f.pitch*(i+.5),p=f.point(0,t)
+   const t=(f.start(i)+f.start(i+1))/2,p=f.point(f.rails.includes(0)?.62:0,t)
    assert.ok(free(...p),f.id)
    close(floor(...p),f.top-i*f.rise)
-   if(f.rail)assert.ok(blocked(...f.point(f.half-.105,t)))
+   for(const rail of f.rails)assert.ok(blocked(...f.point(rail,t)))
   }
   for(const [v,h] of [[-.001,f.top],[f.length+.001,f.level(n-1)]]){
    assert.ok(Math.abs(terrain.y(...f.point(0,v))+.04-h)<.22,f.id)

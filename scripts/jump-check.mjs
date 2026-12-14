@@ -13,11 +13,11 @@ try{
     window.probe={
      status:()=>[camera.position.y-floor-1.67,x,z,jump.active,inside,camera.position.y],
      stairs:()=>{const f=data.steps.spans.find(f=>f.id==='w237172881')
-      const [x,z]=f.point(0,f.length-.17),[a,b]=f.point(0,0);walk(x,z,Math.atan2(x-a,z-b),0)},
+      const [x,z]=f.point(.62,f.length-.17),[a,b]=f.point(.62,0);walk(x,z,Math.atan2(x-a,z-b),0)},
      portal:()=>walk(.02,123.85,.05188,0)
     }`})
   })
-  await page.goto('http://127.0.0.1:5187/')
+  await page.goto(process.env.URL||'http://127.0.0.1:5187/')
   await page.click('#enter')
   await page.waitForFunction(()=>window.probe)
   const status=()=>page.evaluate(()=>probe.status())

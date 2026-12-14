@@ -17,6 +17,7 @@ import {prepareCourt,courtFloor} from './science-court.js'
 import {northFloor} from './north-walk.js'
 import {crossings} from './crossings.js'
 import {inRing,terrainSurface} from './geo.js'
+import {walkTitle} from './maryland-walk.js'
 import {prepareCenter} from './bloomberg-site.js'
 import {agoraApproach} from './agora.js'
 import {passage,tunnelFloor,arcadeHeight} from './tunnel.js'
@@ -113,6 +114,8 @@ function resize(){
 window.addEventListener('resize',resize);resize()
 const loaded=Promise.all(['campus','terrain','border','planting','walkways','walls'].map(n=>fetch('/data/'+n+'.json'+(n==='walkways'?'?v=fillets1':'')).then(r=>r.json())))
 function nearestPlace(){
+ const nearby=walkTitle(x,z)
+ if(nearby)return nearby
  let best=Infinity,name
  for(const [n,u,v] of places){
   if(n==='Jay'&&Math.hypot(x-u,z-v)>6)continue
@@ -493,7 +496,9 @@ $('#mode').textContent='Campus walk'
 {
  const spot=params.get('walk')
  const point=places.find(([name])=>name.toLowerCase().replaceAll(' ','-')===spot)
- if(spot==='hackerman-approach')walk(4.6,332,-.046,.045)
+ if(spot==='homewood-privy')walk(195.7,-84.63,2.82,.025)
+ else if(spot==='croft-court')walk(137.4,251.11,1.513,.036)
+ else if(spot==='hackerman-approach')walk(4.6,332,-.046,.045)
  else if(spot==='malone-wall')walk(11.65,351.55,-1.05,.053)
  else if(spot==='malone-hall')walk(11.65,351.55,-1.025,-.31)
  else if(spot==='malone-south')walk(12.15,396.8,3.56,-.305)

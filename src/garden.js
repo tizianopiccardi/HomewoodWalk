@@ -105,7 +105,7 @@ function sprays(scene,tier){
 export function garden(scene,data,surface,instances){
  const geometry=shrubMass(),mat=new T.MeshLambertMaterial({map:foliage()})
  const groups=new Map(),obj=new T.Object3D()
- for(const [x,z,h,kind,bedLevel] of data.shrubs){
+ for(const [x,z,h,kind,bedLevel,massOnly] of data.shrubs){
   const key=Math.floor(x/36)+','+Math.floor(z/36)
   const rand=jitter(x,z)
   obj.position.set(x,bedLevel??surface(x,z)+.025,z);obj.rotation.y=tau*rand
@@ -114,12 +114,15 @@ export function garden(scene,data,surface,instances){
   if(!groups.has(key))groups.set(key,[])
   const tint=new T.Color().setHSL(.224+rand*.058,.32+rand*.14,(kind===2?.41:.392)+.11*rand)
   const sphere=new T.Sphere(new T.Vector3(x,obj.position.y+.47*h,z),Math.hypot(radius,.65*h))
-  groups.get(key).push({x,z,matrix:obj.matrix.clone(),tint,sphere})
+  groups.get(key).push({x,z,matrix:obj.matrix.clone(),tint,sphere,massOnly})
  }
  const patches=[]
  instances.register([...groups.values()].flat(),[geometry],mat,{limits:[160]})
- for(const list of groups.values()){
-  patches.push({sphere:list.reduce((bounds,p)=>bounds.union(p.sphere),new T.Sphere()),list})
+ for(const group of groups.values()){
+  // Low groundcover shares the textured hedge mesh but skips the thousands
+  // of raised leaf triangles on a full-size shrub.
+  const list=group.filter(p=>!p.massOnly)
+  if(list.length)patches.push({sphere:list.reduce((bounds,p)=>bounds.union(p.sphere),new T.Sphere()),list})
  }
  const layers=bands.map((_,i)=>sprays(scene,i))
  const frustum=new T.Frustum(),projection=new T.Matrix4(),previous=new T.Matrix4()

@@ -79,3 +79,25 @@ export function masonryKit(B,point,tiles){
  }
  return {at,quad,block,wall,slab,flat,rod,rail,floor,finish,stone,iron,clay}
 }
+
+// Follow the ground at each stanchion. Short chords give the loose chain
+// a shallow sag without a separate mesh or material for every link.
+export function chainFence(kit,posts,height=.54){
+ const {rod,iron}=kit
+ let last
+ for(const [u,v,y] of posts){
+  const h=y+height
+  rod([u,v,y-.1],[u,v,h+.025],.017)
+  rod([u,v,h+.025],[u,v,h+.061],.032,iron,6,.006)
+  if(last){
+   const [x,z,a]=last
+   let start=last
+   for(let i=1;i<=6;i++){
+    const t=i/6,end=[x+(u-x)*t,z+(v-z)*t,a+(h-a)*t-.57*t*(1-t)]
+    rod(start,end,.008,iron,4)
+    start=end
+   }
+  }
+  last=[u,v,h]
+ }
+}

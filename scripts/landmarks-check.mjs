@@ -18,12 +18,12 @@ try{
      const n=Math.ceil(f.length/.06)
      for(let i=0;i<=n;i++){
       const t=(reverse?1-i/n:i/n)*(f.length-.02)+.01
-      const [u,v]=f.point(0,t)
+      const [u,v]=f.point(f.rails.includes(0)?(reverse?.62:-.62):0,t)
       if(!i){x=u;z=v;inside=false;floor=ground()}
       move(u,z);move(x,v)
       if(Math.hypot(x-u,z-v)>.02)throw Error('Blocked on '+f.id+' '+[i,x,z])
       const target=ground()
-      if(Math.abs(floor-target)>.24||Math.abs(target-f.level(Math.floor(t/f.pitch+1e-7)))>.001)
+      if(Math.abs(floor-target)>.24||Math.abs(target-f.level(f.tread(t)))>.001)
        throw Error('Tread mismatch '+f.id+' '+[i,x,z,floor,target])
       maximum=Math.max(maximum,Math.abs(floor-target))
       floor=target
@@ -61,7 +61,7 @@ try{
    }
   }`})
  })
- await page.goto('http://127.0.0.1:5187/?walk=gilman-tunnel&light=morning')
+ await page.goto((process.env.URL||'http://127.0.0.1:5187/')+'?walk=gilman-tunnel&light=morning')
  await page.click('#enter')
  await page.waitForFunction(()=>window.guide)
  await page.keyboard.press('h')

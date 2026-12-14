@@ -1,3 +1,4 @@
+import {stairID,walkGrade} from './maryland-walk.js'
 import {centerGrade,streetGrade,plazaGrade} from './bloomberg-site.js'
 import {babbGrade} from './babb.js'
 import {rec,cafe,rampLevel,latrobe,foot,turn} from './entrance-sites.js'
@@ -193,6 +194,7 @@ function gradePatches(grid,spans,center){
  })
  for(const f of spans){
   const [l,t,r,b]=f.cut.bounds
+  if(f.id===stairID)insert(106,237,132,262,(x,z,y)=>walkGrade(f,x,z,y))
   insert(l-5,t-5,r+5,b+5,f)
  }
  return boxes.map(({l,t,r,b,grades})=>{

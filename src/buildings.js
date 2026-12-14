@@ -1,3 +1,6 @@
+import {stairID} from './maryland-walk.js'
+import {drawMarylandWalk,walkFacade} from './maryland-court.js'
+import {privy,privyID} from './privy.js'
 import {bloomberg} from './bloomberg.js'
 import {centerID} from './bloomberg-site.js'
 import {chemLanding,chemDoor} from './entrance-sites.js'
@@ -295,6 +298,7 @@ export function createBuildings(data, terrain, scene,tiles,multiDraw=false) {
     const front=id===marylandID&&!wing?.low
     if(front)marylandFront(batches,top)
     if(id==='w180508469'||id==='w180508504')courtSide(batches,id==='w180508504')
+    const skipWalk=walkFacade(batches,id,top,wing)
     const omit=specialFace(batches,id,top,ringWall)
     const decker=malone
     if(decker){
@@ -311,7 +315,7 @@ export function createBuildings(data, terrain, scene,tiles,multiDraw=false) {
     const facade=({w180508472:13.56,w180508473:13.56,w180508504:13.32,w180508505:11.6,w134680644:11.54})[id]??
       (wing&&!wing.low?12.35:height*.94)
     if (id!==libraryID && !mason && !decker && id!=='w180508469' && kind!=='glass' && !['w180508482','w51724691','w883600112'].includes(id) && !part && id!=='w180508492' && id!=='w965755599' && height>3)
-      elevation(batches,outer,top-facade,facade,!!name,(a,b)=>(chemistry&&atLanding(a,b))||wing?.seam(a,b)||(id==='w180508503'&&kriegerService(a,b))||(id==='w180508504'&&Math.max(a[0],b[0])<75&&Math.max(a[1],b[1])<15)||(front&&Math.max(a[0],b[0])<101)||omit?.(a,b)||(id===muddID&&muddFront(a,b))||glazed(a,b)||(id==='w134680371'&&a[1]<325&&b[1]<325),surface)
+      elevation(batches,outer,top-facade,facade,!!name,(a,b)=>(chemistry&&atLanding(a,b))||wing?.seam(a,b)||(id==='w180508503'&&kriegerService(a,b))||(id==='w180508504'&&Math.max(a[0],b[0])<75&&Math.max(a[1],b[1])<15)||(front&&Math.max(a[0],b[0])<101)||skipWalk?.(a,b)||omit?.(a,b)||(id===muddID&&muddFront(a,b))||glazed(a,b)||(id==='w134680371'&&a[1]<325&&b[1]<325),surface)
     if (mason) {
       drawRoof(batches,outer,[],top,['flat','flat',null,null,'white']);
       masonHall(batches,top,drawRoof,ringWall)
@@ -347,6 +351,7 @@ export function createBuildings(data, terrain, scene,tiles,multiDraw=false) {
     const parts = data.parts[id];
     if(id==='w180508492')record=[outline.filter(([x])=>x < -6),...record.slice(1)];
     addStructure(id,outline,batches=>{
+      if(id===privyID)return privy(batches,outline,surface,drawRoof,scene,ink)
       if(id==='w180508452')return museum(batches,drawRoof)
       if(id==='w51724699')return recreation(batches,outline,16,scene,drawRoof,ringWall)
       if(id===hallID)return hackerman(batches,surface,drawRoof,ringWall)
@@ -378,7 +383,7 @@ export function createBuildings(data, terrain, scene,tiles,multiDraw=false) {
     });
   }
   addStructure('hopkins-cafe',[[131,-193.45]],B=>dining(B,scene))
-  for(const f of data.steps.spans)addStructure(f.id,f.cut.outline,B=>drawSteps(B,f))
+  for(const f of data.steps.spans)addStructure(f.id,f.cut.outline,B=>f.id===stairID?drawMarylandWalk(B,f,surface):drawSteps(B,f))
   for(const span of data.bridges.spans)addStructure(span.id,[],B=>drawSpan(B,span,surface,tiles))
   addStructure('east-gate',[[270,92]],B=>signs(scene,surface,B,ink))
   addStructure('garden-walls',[[0,0]],B=>siteWalls(B,data.walls.filter(([id])=>id!==323156044),surface))
