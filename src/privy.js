@@ -65,20 +65,37 @@ export function privy(B,outline,surface,roof,scene,ink){
  const [x,z]=sign,h=surface(x,z)+.94
  for(const side of [-1,1]){
   const a=x+.31*side
-  lawn.rod([a,z,h-1.16],[a,z,h],.025)
-  lawn.rod([a,z-.16,h-.071],[a,z+.16,h+.071],.022)
+  lawn.rod([a,z,h-1.16],[a,z,h-.046],.025)
+  lawn.rod([a,z-.16,h-.112],[a,z+.16,h+.032],.022)
  }
  lawn.rod([x-.31,z,h-.28],[x+.31,z,h-.28],.018)
  const corners=[[-.45,.22],[-.45,-.22],[.45,-.22],[.45,.22]]
  const panel=(u,v,y)=>[x+u,z+v,h+v*.45+y]
- for(const [w,a,color] of [[1,0,lawn.iron],[.9,.006,stone]]){
-  lawn.quad('solid',corners.map(([u,v])=>panel(u*w,v*w,a)),color)
+ for(let i=0;i<4;i++){
+  const a=corners[i],b=corners[(i+1)%4]
+  lawn.quad('solid',[panel(...a,0),panel(...b,0),panel(...b,-.035),panel(...a,-.035)],lawn.iron)
  }
+ lawn.quad('solid',corners.map(p=>panel(...p,0)),lawn.iron)
  const lod=new LOD()
- lod.position.set(x,h+.074,z+.14)
- const title=ink(lod,.82,.135,0,0,0,ctx=>{
-  ctx.fillStyle='#403830';ctx.fillRect(-1024,-192,2048,384)
-  ctx.fillStyle='#fff5db';ctx.font='166px Georgia';ctx.fillText('HOMEWOOD PRIVY',0,0,1910)
+ lod.position.set(x,h+.009,z)
+ // A small elevation drawing instead of inventing the unreadable plaque text.
+ const title=ink(lod,.835,.416,0,0,0,ctx=>{
+  ctx.scale(1,.375)
+  ctx.fillStyle='#eee5cb';ctx.fillRect(-1024,-512,2048,1024)
+  ctx.fillStyle='#403830';ctx.fillRect(-1024,-512,2048,230)
+  ctx.fillStyle='#fff5db';ctx.font='146px Georgia';ctx.fillText('HOMEWOOD PRIVY',0,-390)
+  ctx.strokeStyle=ctx.fillStyle='#53483c';ctx.lineWidth=8
+  ctx.strokeRect(-810,-21,712,448)
+  ctx.beginPath();ctx.moveTo(-860,-21);ctx.lineTo(-550,-173)
+  ctx.lineTo(-358,-173);ctx.lineTo(-48,-21);ctx.closePath();ctx.stroke()
+  ctx.strokeRect(-485,-238,62,65)
+  for(const u of [-670,-454,-238]){
+   const base=u===-454?427:271
+   ctx.beginPath();ctx.moveTo(u-76,base);ctx.arc(u,139,76,Math.PI,2*Math.PI)
+   ctx.lineTo(u+76,base);ctx.closePath();ctx.stroke()
+  }
+  ctx.font='89px Georgia';ctx.fillText('Homewood',480,45)
+  ctx.fillText('Museum',480,164)
  })
  title.rotation.set(-Math.PI/2+Math.atan(.45),Math.PI,0,'YXZ')
  lod.addLevel(title,0);lod.addLevel(new Object3D(),24);scene.add(lod)
